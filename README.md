@@ -114,4 +114,4 @@ Just open `frontend/index.html` directly in any browser.
 
 ---
 
-© STM Promoters, Coimbatore. Developed by BMO SOFTWARE.
+© STM Promoters, Coimbatore. Developed by STM AI Solutions.
