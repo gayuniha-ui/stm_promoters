@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Post Free Ad | STM Promoters</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+<div class="topbar"><div class="container topbar-inner"><span><i class="fas fa-phone-alt"></i> <a href="tel:9442868876">+91 9442868876</a></span></div></div>
+<header class="header" id="header">
+  <div class="container nav-container">
+    <a href="index.html" class="logo"><div class="logo-icon">S</div><div class="logo-text"><span class="logo-main">STM Promoters</span><span class="logo-sub">Real Estate Coimbatore</span></div></a>
+    <nav class="nav" id="nav">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="post-ad.html" class="nav-link active">Post Free Ad</a>
+      <a href="property-list.html" class="nav-link">Property List</a>
+      <a href="contact.html" class="nav-link">Contact Us</a>
+      <a href="contact.html" class="btn-enquiry">Enquiry Now</a>
+    </nav>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="page-hero">
+  <div class="container">
+    <h1>Post Free Ad</h1>
+    <nav class="breadcrumb"><a href="index.html">Home</a> <i class="fas fa-chevron-right"></i> <span>Post Free Ad</span></nav>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container form-container">
+    <div class="form-card">
+      <div class="form-card-header">
+        <h2>Submit Your Property</h2>
+        <p>Fill in the details below and our team will publish your listing within 24 hours — completely free!</p>
+      </div>
+      <div id="formSuccess" class="alert-success" style="display:none"></div>
+      <div id="formError" class="alert-error" style="display:none"></div>
+
+      <div class="form-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Your Name <span class="req">*</span></label>
+            <input type="text" id="name" placeholder="Enter your full name" />
+          </div>
+          <div class="form-group">
+            <label>Phone Number <span class="req">*</span></label>
+            <input type="tel" id="phone" placeholder="+91 XXXXX XXXXX" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="email" placeholder="your@email.com" />
+          </div>
+          <div class="form-group">
+            <label>Ad Type <span class="req">*</span></label>
+            <select id="adType">
+              <option value="Sell">Sell</option>
+              <option value="Rent">Rent</option>
+              <option value="Buy">Looking to Buy</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Property Type <span class="req">*</span></label>
+            <select id="propertyType">
+              <option value="">Select type...</option>
+              <option value="Land">Land</option>
+              <option value="Plot">Plot</option>
+              <option value="House">House</option>
+              <option value="Villa">Villa</option>
+              <option value="Apartment">Apartment</option>
+              <option value="Commercial">Commercial</option>
+              <option value="Agricultural">Agricultural Land</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Property Size</label>
+            <input type="text" id="size" placeholder="e.g. 5.5 cents, 1200 sq ft" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Location <span class="req">*</span></label>
+            <input type="text" id="location" placeholder="Area, Landmark, Coimbatore" />
+          </div>
+          <div class="form-group">
+            <label>Expected Price <span class="req">*</span></label>
+            <input type="text" id="price" placeholder="e.g. ₹15 Lakhs per cent" />
+          </div>
+        </div>
+        <div class="form-group form-group-full">
+          <label>Property Description <span class="req">*</span></label>
+          <textarea id="description" rows="5" placeholder="Describe your property – size, features, connectivity, amenities, legal status..."></textarea>
+        </div>
+        <div class="form-group form-group-full">
+          <label class="checkbox-label">
+            <input type="checkbox" id="dtcp" />
+            <span>This property has DTCP / Government Approval</span>
+          </label>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="submitAd()">
+          <i class="fas fa-paper-plane"></i> Submit Free Ad
+        </button>
+      </div>
+    </div>
+
+    <!-- Info Sidebar -->
+    <div class="form-sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-icon"><i class="fas fa-check-circle"></i></div>
+        <h4>Why Post with Us?</h4>
+        <ul>
+          <li><i class="fas fa-check"></i> Completely free listing</li>
+          <li><i class="fas fa-check"></i> Published within 24 hours</li>
+          <li><i class="fas fa-check"></i> Reach thousands of buyers</li>
+          <li><i class="fas fa-check"></i> Professional consultation</li>
+          <li><i class="fas fa-check"></i> End-to-end support</li>
+        </ul>
+      </div>
+      <div class="sidebar-card contact-card">
+        <h4>Need Help?</h4>
+        <p>Call our team directly for instant assistance</p>
+        <a href="tel:9442868876" class="btn btn-primary"><i class="fas fa-phone-alt"></i> +91 9442868876</a>
+        <a href="mailto:stmpromoters@gmail.com" class="btn btn-outline mt-1">Send Email</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container footer-grid">
+    <div class="footer-about"><a href="index.html" class="logo footer-logo"><div class="logo-icon">S</div><div class="logo-text"><span class="logo-main">STM Promoters</span></div></a><p>Trusted real estate partner in Coimbatore.</p></div>
+    <div class="footer-links"><h4>Quick Links</h4><ul><li><a href="index.html"><i class="fas fa-chevron-right"></i> Home</a></li><li><a href="post-ad.html"><i class="fas fa-chevron-right"></i> Post Free Ad</a></li><li><a href="property-list.html"><i class="fas fa-chevron-right"></i> Property List</a></li><li><a href="contact.html"><i class="fas fa-chevron-right"></i> Contact Us</a></li></ul></div>
+    <div class="footer-contact"><h4>Contact</h4><ul><li><i class="fas fa-phone-alt"></i> <a href="tel:9442868876">+91 9442868876</a></li></ul></div>
+  </div>
+  <div class="footer-bottom"><div class="container"><p>© <span id="year"></span> STM Promoters. All Rights Reserved.</p></div></div>
+</footer>
+<button class="back-to-top" id="backToTop"><i class="fas fa-chevron-up"></i></button>
+<script src="js/main.js"></script>
+<script src="js/post-ad.js"></script>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

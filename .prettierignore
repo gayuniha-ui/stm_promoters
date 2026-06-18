@@ -1,0 +1,7 @@
+node_modules
+dist
+build
+backend-python/.venv
+.env
+*.min.js
+public/**/*.min.js

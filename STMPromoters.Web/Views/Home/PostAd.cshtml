@@ -1,0 +1,202 @@
+@{
+    ViewData["Title"] = "Post Free Ad";
+    var formOptions = ViewBag.PostAdFormOptions as STMPromoters.Web.Models.PostAdFormOptions ?? new STMPromoters.Web.Models.PostAdFormOptions();
+}
+
+<div class="topbar">
+        <div class="container topbar-inner">
+        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="active">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </nav>
+        <a asp-controller="Home" asp-action="Contact" class="btn-enquiry">Enquiry Now</a>
+        <a href="#" id="langToggle" class="btn-lang" style="margin-left:8px;padding:6px 10px;background:#ffefc2;border-radius:4px;font-weight:600;color:#000;text-decoration:none;">தமிழ்</a>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<div class="page-hero">
+        <div class="container">
+        <h1 data-i18n-key="pageTitle">Post Free Ad</h1>
+        <p>Share complete details for house, land, rent, commercial, or agricultural listings. Add up to 5 images and our team will publish your listing within 24 hours — completely free!</p>
+    </div>
+</div>
+
+<section class="section">
+    <div class="container contact-layout">
+        <div class="contact-form">
+            <h3 data-i18n-key="submitProperty">Submit Your Property</h3>
+            <form id="post-ad-form" enctype="multipart/form-data">
+                <div class="form-section-title" data-i18n-key="ownerInfoTitle">Owner Information</div>
+                <div class="form-note"><small class="form-help" data-i18n-key="privacyNotice">Your personal information is safe, secure, and kept strictly confidential with us. We protect property owners, builders/promoters, and agents from spam calls, misleading inquiries, and unwanted contacts. STM Promoters connects genuine buyers and sellers for a faster, smoother, and stress-free property transaction experience.</small></div>
+                <hr />
+                <div style="height:8px"></div>
+                <div class="form-row">
+                    <div class="form-group"><label data-i18n-key="labelYourName">Your Name *</label><input type="text" name="name" placeholder="Enter your full name" required /></div>
+                    <div class="form-group">
+                        <label data-i18n-key="labelPhoneNumber">Phone Number *</label>
+                        <div id="phoneError" class="form-error" style="display:none; margin-bottom:6px;"></div>
+                        <input id="phoneInput" type="tel" name="phone" placeholder="+91 XXXXX XXXXX" required pattern="^(\\+91[\\-\\s]?)?[0-9]{10}$" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label data-i18n-key="labelEmailAddress">Email Address</label>
+                        <div id="emailError" class="form-error" style="display:none; margin-bottom:6px;"></div>
+                        <input id="emailInput" type="email" name="email" placeholder="your@email.com" />
+                    </div>
+                    <div class="form-group"><label data-i18n-key="labelOwnerType">Owner Type</label><select name="ownerType">@foreach (var option in formOptions.OwnerTypes) { <option>@option</option> }</select></div>
+                </div>
+
+                <div class="form-section-title" data-i18n-key="propertyBasics">Property Basics</div>
+                <div class="form-row">
+                    <div class="form-group"><label>Ad Type *</label><select id="adType" name="adType" required>@foreach (var option in formOptions.AdTypes) { <option>@option</option> }</select></div>
+                    <div class="form-group"><label>Property Category *</label><select id="propertyType" name="propertyType" required><option value="">Select type...</option>@foreach (var option in formOptions.PropertyCategories) { <option>@option</option> }</select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label data-i18n-key="labelListingTitle">Listing Title *</label><input id="listingTitle" type="text" name="title" placeholder="e.g. DTCP plot near Saravanampatti" required /></div>
+                    <div class="form-group"><label id="priceLabel" data-i18n-key="priceLabel">Expected Price *</label><input id="priceInput" type="text" name="price" placeholder="e.g. Rs.15 Lakhs per cent" required /></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label data-i18n-key="labelLocation">Location *</label><input type="text" name="location" placeholder="Area, Landmark, Coimbatore" required /></div>
+                    <div class="form-group"><label data-i18n-key="labelAddress">Address / Landmark</label><input type="text" name="address" placeholder="Street, nearby school, main road, etc." /></div>
+                </div>
+
+                <div class="form-section-title">Size & Building Details</div>
+                <div class="form-row">
+                    <div class="form-group" data-property-field="land">
+                        <label id="landAreaLabel" data-i18n-key="landAreaLabel">Land / Plot Area *</label>
+                        <div class="input-with-unit">
+                            <input id="landAreaInput" type="number" step="0.01" min="0" name="landArea" placeholder="e.g. 5.5" required />
+                            <select id="landAreaUnit" name="landAreaUnit">
+                                @foreach (var option in formOptions.LandAreaUnits) { <option>@option</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" data-property-field="building">
+                        <label data-i18n-key="builtupAreaLabel">Built-up Area</label>
+                        <div class="input-with-unit">
+                            <input id="builtupAreaInput" type="number" step="0.01" min="0" name="builtupArea" placeholder="e.g. 1200" />
+                            <select name="builtupAreaUnit">
+                                @foreach (var option in formOptions.BuiltupAreaUnits) { <option>@option</option> }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" data-property-field="residential"><label data-i18n-key="labelBedrooms">Bedrooms</label><select name="bedrooms"><option value="">Not applicable</option>@foreach (var option in formOptions.BedroomOptions) { <option>@option</option> }</select></div>
+                    <div class="form-group" data-property-field="residential"><label data-i18n-key="labelBathrooms">Bathrooms</label><select name="bathrooms"><option value="">Not applicable</option>@foreach (var option in formOptions.BathroomOptions) { <option>@option</option> }</select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label data-i18n-key="labelFacing">Facing *</label><select id="facingSelect" name="facing" required><option value="">Select facing</option>@foreach (var option in formOptions.FacingOptions) { <option>@option</option> }</select></div>
+                    <div class="form-group" data-property-field="building"><label data-i18n-key="labelPropertyAge">Property Age</label><select name="propertyAge"><option value="">Select age</option>@foreach (var option in formOptions.PropertyAgeOptions) { <option>@option</option> }</select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label data-i18n-key="labelRoadWidth">Road Width</label><input type="text" name="roadWidth" placeholder="e.g. 30 ft" /></div>
+                    <div class="form-group"><label data-i18n-key="labelAvailability">Availability</label><select name="availability">@foreach (var option in formOptions.AvailabilityOptions) { <option>@option</option> }</select></div>
+                </div>
+                <div class="form-row" data-ad-field="rent">
+                    <div class="form-group"><label data-i18n-key="labelDeposit">Deposit / Advance</label><input type="text" name="deposit" placeholder="e.g. Rs.1 lakh advance" /></div>
+                    <div class="form-group"><label data-i18n-key="labelRentalPreference">Rental Preference</label><select name="rentalPreference"><option value="">Select preference</option>@foreach (var option in formOptions.RentalPreferences) { <option>@option</option> }</select></div>
+                </div>
+                <div class="form-row" data-property-field="agriculture">
+                    <div class="form-group"><label data-i18n-key="labelWaterSource">Water Source</label><select name="waterSource"><option value="">Select water source</option>@foreach (var option in formOptions.WaterSources) { <option>@option</option> }</select></div>
+                    <div class="form-group"><label data-i18n-key="labelCurrentCropSoil">Current Crop / Soil</label><input type="text" name="cropSoil" placeholder="e.g. Coconut, red soil, black soil" /></div>
+                </div>
+                <div class="form-row" data-property-field="commercial">
+                    <div class="form-group"><label data-i18n-key="labelSuitableFor">Suitable For</label><input type="text" name="suitableFor" placeholder="e.g. office, shop, clinic, warehouse" /></div>
+                    <div class="form-group"><label data-i18n-key="labelPowerLoadParking">Power Load / Parking</label><input type="text" name="commercialFacilities" placeholder="e.g. 3 phase, car parking, loading area" /></div>
+                </div>
+
+                <div class="form-section-title" data-i18n-key="approvalFacilitiesPhotos">Approval, Facilities & Photos</div>
+                <div class="form-row">
+                    <div class="form-group"><label data-i18n-key="labelApprovalType">Approval Type</label><select name="approval"><option value="">Select approval</option>@foreach (var option in formOptions.ApprovalTypes) { <option>@option</option> }</select></div>
+                    <div class="form-group"><label data-i18n-key="labelUtilities">Water / Electricity</label><select name="utilities"><option value="">Select utility status</option>@foreach (var option in formOptions.UtilityStatuses) { <option>@option</option> }</select></div>
+                </div>
+                <div class="form-group">
+                    <label data-i18n-key="labelAmenities">Amenities / Highlights</label>
+                    <div class="option-grid">
+                        @foreach (var option in formOptions.Amenities)
+                        {
+                            <label><input type="checkbox" name="amenities" value="@option" /> @option</label>
+                        }
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label data-i18n-key="labelPropertyImages">Property Images (up to 5)</label>
+                    <input type="file" id="propertyImages" name="images" accept="image/*" multiple />
+                    <small class="form-help" data-i18n-key="uploadHelp">Upload JPG, PNG, or WEBP images. Maximum 5 images.</small>
+                    <div class="image-preview-grid" id="imagePreviewGrid"></div>
+                </div>
+
+                <div class="form-section-title" data-i18n-key="videosHomeTour">Videos & Home Tour</div>
+                <div class="form-row">
+                    <div class="form-group"><label data-i18n-key="labelYouTubeVideo">YouTube Video Link</label><input type="url" name="youtubeUrl" placeholder="https://www.youtube.com/watch?v=..." /></div>
+                    <div class="form-group"><label data-i18n-key="labelInstagramVideo">Instagram Video / Reel Link</label><input type="url" name="instagramUrl" placeholder="https://www.instagram.com/reel/..." /></div>
+                </div>
+                <div class="form-row" data-property-field="building">
+                    <div class="form-group"><label data-i18n-key="labelHomeTourAvailable">Home Tour Available?</label><select name="homeTour"><option value="">Select option</option>@foreach (var option in formOptions.HomeTourOptions) { <option>@option</option> }</select></div>
+                    <div class="form-group"><label data-i18n-key="labelHomeTourNotes">Home Tour Notes</label><input type="text" name="homeTourNotes" placeholder="e.g. Weekend visit, furnished video tour, keys available" /></div>
+                </div>
+
+                <div class="form-section-title" data-i18n-key="descriptionTitle">Description</div>
+                <div class="form-group"><label data-i18n-key="descriptionLabel">Property Description *</label><textarea name="description" placeholder="Describe access, nearby places, documents, rental conditions, agriculture details, water source, soil type, etc." required></textarea></div>
+                <div class="form-group"><label><input type="checkbox" name="consent" required /> <span data-i18n-key="consentText">I confirm the above property details are correct and STM Promoters can contact me for verification.</span></label></div>
+                <button type="submit" class="btn-submit" data-i18n-key="submitButton">Submit Free Ad</button>
+                <div class="form-success" id="post-success" data-i18n-key="postSuccess">Your free ad has been submitted successfully.</div>
+            </form>
+        </div>
+        <div class="contact-info">
+            <span class="section-tag" data-i18n-key="whyPostWithUs">Why Post With Us?</span>
+            <h2 data-i18n-key="captureImportant">Capture Every Important Property Detail</h2>
+            <p data-i18n-key="captureParagraph">Use this form for land, house, villa, apartment, rental, commercial, agricultural land, farmhouse, warehouse, and shop listings.</p>
+            <div class="contact-detail"><div class="contact-detail-icon"><i class="fas fa-check-circle"></i></div><div><strong data-i18n-key="completeListingTitle">Complete Listing</strong><span data-i18n-key="completeListingSpan">Owner, price, location, size, approval, amenities, and photos</span></div></div>
+            <div class="contact-detail"><div class="contact-detail-icon"><i class="fas fa-images"></i></div><div><strong data-i18n-key="upTo5ImagesTitle">Up to 5 Images</strong><span data-i18n-key="upTo5ImagesSpan">Add clear property photos for faster buyer response</span></div></div>
+            <div class="contact-detail"><div class="contact-detail-icon"><i class="fas fa-seedling"></i></div><div><strong data-i18n-key="allPropertyTypesTitle">All Property Types</strong><span data-i18n-key="allPropertyTypesSpan">Residential, rental, commercial, and agricultural details supported</span></div></div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="container footer-grid">
+        <div class="footer-about">
+            <div class="footer-logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></div>
+            <p>Trusted real estate partner in Coimbatore.</p>
+            <div class="social-links">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-whatsapp"></i></a>
+            </div>
+        </div>
+        <div class="footer-links">
+            <h4>Quick Links</h4>
+            <ul>
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </div>
+        <div class="footer-contact">
+            <h4>Contact Details</h4>
+            <p><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035.</p>
+            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>&copy; Copyright STM Promoters. All Rights Reserved.</p>
+    </div>
+</footer>

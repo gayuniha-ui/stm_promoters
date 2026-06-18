@@ -1,0 +1,46 @@
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+  .reasons-grid { grid-template-columns: repeat(2, 1fr); }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-about { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .services-layout { grid-template-columns: 1fr; }
+  .services-img { order: -1; }
+  .img-placeholder { max-width: 100%; height: 260px; }
+  .contact-layout { grid-template-columns: 1fr; }
+  .testimonials-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .topbar-inner { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.78rem; }
+  .nav { display: none; position: fixed; top: 110px; left: 0; right: 0; background: var(--white); box-shadow: 0 8px 24px rgba(0,0,0,0.1); padding: 20px; z-index: 999; }
+  .nav.open { display: block; }
+  .nav-links { flex-direction: column; gap: 4px; }
+  .nav-links a { display: block; padding: 10px 14px; }
+  .btn-enquiry { display: none; }
+  .hamburger { display: flex; }
+  .hamburger.active span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .hamburger.active span:nth-child(2) { opacity: 0; }
+  .hamburger.active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .hero { min-height: 80vh; }
+  .hero-stats { gap: 16px; }
+  .stat .num { font-size: 1.4rem; }
+  .stat-divider { height: 30px; }
+  .reasons-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cta-content { flex-direction: column; text-align: center; }
+  .footer-grid { grid-template-columns: 1fr; gap: 32px; }
+  .section { padding: 56px 0; }
+  .form-row { grid-template-columns: 1fr; }
+  .contact-form, .post-ad-form { padding: 24px; }
+}
+@media (max-width: 480px) {
+  .reasons-grid { grid-template-columns: 1fr; }
+  .hero-btns { flex-direction: column; }
+  .btn-primary, .btn-outline { width: 100%; text-align: center; }
+  .hero-stats { flex-direction: column; gap: 12px; align-items: flex-start; }
+  .stat-divider { display: none; }
+  .properties-grid { grid-template-columns: 1fr; }
+  .stats-row { flex-direction: column; }
+  .filter-inner { flex-direction: column; }
+  .filter-select, .filter-btn { width: 100%; }
+}

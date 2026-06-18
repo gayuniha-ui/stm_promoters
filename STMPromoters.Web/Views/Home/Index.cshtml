@@ -1,0 +1,583 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/props-preview.js" asp-append-version="true"></script>
+}
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index" class="active">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </nav>
+        <a asp-controller="Home" asp-action="Contact" class="btn-enquiry">Enquiry Now</a>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<section class="hero" id="top">
+    <div class="hero-watermark">STM</div>
+    <div class="container hero-inner">
+        <div>
+            <p class="hero-eyebrow">Trusted Since 1994</p>
+            <h1 class="hero-h1">Find Your <span class="highlight">Dream Property</span><br/>in Coimbatore</h1>
+            <p class="hero-sub">Buy, Sell &amp; Rent land and homes with confidence. Over 30 years of trusted real estate expertise.</p>
+            <div class="hero-btns">
+                <button type="button" class="btn-gold" onclick="document.getElementById('properties').scrollIntoView({behavior:'smooth'})">Search Properties</button>
+                <button type="button" class="btn-ghost" onclick="document.getElementById('chatbot-fab').click()">Chat with AI ✨</button>
+            </div>
+        </div>
+        <div>
+            <div class="search-card">
+                <div class="tabs">
+                    <button type="button" class="tab active">Buy</button>
+                    <button type="button" class="tab">Rent</button>
+                    <button type="button" class="tab">Sell</button>
+                </div>
+                <div class="ai-bar">
+                    <div class="ai-spark">✨</div>
+                    <input class="ai-input" id="heroAiInput" placeholder="Try: 3BHK villa under 1Cr near IT park..." onkeydown="if(event.key==='Enter')doAiSearch()" />
+                    <button type="button" class="ai-btn" onclick="doAiSearch()">Search AI →</button>
+                </div>
+                <div class="row2">
+                    <div class="field">
+                        <label>Property Type</label>
+                        <select id="heroType">
+                            <option value="">All Types</option>
+                            <option>Residential Plot</option>
+                            <option>Villa</option>
+                            <option>House</option>
+                            <option>Apartment</option>
+                            <option>Commercial Space</option>
+                            <option>Agricultural Land</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Location</label>
+                        <select id="heroLocation">
+                            <option value="">All Areas</option>
+                            <option>Saravanampatty</option>
+                            <option>Ganapathy</option>
+                            <option>Peelamedu</option>
+                            <option>Singanallur</option>
+                            <option>RS Puram</option>
+                            <option>Vadavalli</option>
+                            <option>Kalapatti</option>
+                            <option>Sulur</option>
+                            <option>Thudiyalur</option>
+                            <option>Ondipudur</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Budget</label>
+                    <select id="heroBudget">
+                        <option value="">Any Budget</option>
+                        <option value="0,2000000">Under ₹20L</option>
+                        <option value="2000000,5000000">₹20L – ₹50L</option>
+                        <option value="5000000,10000000">₹50L – ₹1Cr</option>
+                        <option value="10000000,999999999">Above ₹1Cr</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-search" onclick="doHeroSearch()">Search Properties →</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="home-actions-section" aria-label="Quick property actions">
+    <div class="container home-actions-layout">
+        <div class="home-actions-copy">
+            <span class="section-tag">Start Here</span>
+            <h2>Choose the Right Property Service</h2>
+            <p>Use the same clear paths from our Post Ad, Property Details, and Contact pages without leaving the home page flow.</p>
+        </div>
+        <div class="home-actions-grid">
+            <a asp-controller="Home" asp-action="PostAd" class="home-action-card">
+                <div class="home-action-icon"><i class="fas fa-bullhorn"></i></div>
+                <div>
+                    <span>Post Free Ad</span>
+                    <strong>Sell or rent your property</strong>
+                    <p>Submit owner details, property type, size, location, price, and description for team review.</p>
+                </div>
+            </a>
+            <a asp-controller="Home" asp-action="PropertyList" class="home-action-card">
+                <div class="home-action-icon"><i class="fas fa-building"></i></div>
+                <div>
+                    <span>Property Details</span>
+                    <strong>Explore verified listings</strong>
+                    <p>Browse available plots, villas, homes, apartments, and commercial spaces in Coimbatore.</p>
+                </div>
+            </a>
+            <a asp-controller="Home" asp-action="Contact" class="home-action-card">
+                <div class="home-action-icon"><i class="fas fa-headset"></i></div>
+                <div>
+                    <span>Contact Experts</span>
+                    <strong>Speak with STM Promoters</strong>
+                    <p>Get help with pricing, property interest, enquiry messages, site visits, and office contact.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="section properties-section" id="properties">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Fresh Listings</span>
+            <h2>Newly Listed Properties</h2>
+            <p>Find your dream home from our newly added properties</p>
+        </div>
+        <div class="properties-grid-wrapper">
+            <div class="main-tabs">
+                <button class="main-tab active" onclick="showMainTab('properties', this)">🏠 All Properties</button>
+                <button class="main-tab" onclick="showMainTab('valuation', this)">📊 AI Valuation</button>
+                <button class="main-tab" onclick="showMainTab('invest', this)">💰 Investment Advice</button>
+                <button class="main-tab" onclick="showMainTab('compare', this)">⚖️ Compare</button>
+            </div>
+
+            <div class="tab-content active" id="tab-properties">
+                <div id="aiResultBanner" style="display:none"></div>
+                <div class="filter-layout">
+                    <aside class="filter-sidebar" id="filterSidebar">
+                        <button class="filter-title filter-toggle" type="button" aria-expanded="false" onclick="this.closest('.filter-sidebar').classList.toggle('open'); this.setAttribute('aria-expanded', this.closest('.filter-sidebar').classList.contains('open'))">
+                            <span>Filter Properties</span>
+                            <i class="fas fa-sliders-h"></i>
+                        </button>
+
+                        <div class="filter-body">
+                            <div class="filter-section">
+                                <div class="filter-section-title">✨ AI Search</div>
+                                <div class="ai-bar" style="margin-bottom:0">
+                                    <div class="ai-spark" style="width:40px;font-size:15px">✨</div>
+                                    <input class="ai-input" id="sideAiInput" placeholder="Describe what you want..." onkeydown="if(event.key==='Enter')doSideAiSearch()">
+                                </div>
+                                <button class="btn-apply" style="margin-top:10px" onclick="doSideAiSearch()">AI Search ✨</button>
+                            </div>
+
+                            <div class="filter-section">
+                                <div class="filter-section-title">Transaction</div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" value="buy" onchange="applyFilters()"> Buy</label>
+                                    <label><input type="checkbox" value="rent" onchange="applyFilters()"> Rent</label>
+                                </div>
+                            </div>
+
+                            <div class="filter-section">
+                                <div class="filter-section-title">Property Type</div>
+                                <div class="checkbox-group" id="typeFilters">
+                                    <label><input type="checkbox" value="Residential Plot" onchange="applyFilters()"> Residential Plot</label>
+                                    <label><input type="checkbox" value="Villa" onchange="applyFilters()"> Villa</label>
+                                    <label><input type="checkbox" value="House" onchange="applyFilters()"> House</label>
+                                    <label><input type="checkbox" value="Apartment" onchange="applyFilters()"> Apartment</label>
+                                    <label><input type="checkbox" value="Commercial Space" onchange="applyFilters()"> Commercial Space</label>
+                                    <label><input type="checkbox" value="Agricultural Land" onchange="applyFilters()"> Agricultural Land</label>
+                                </div>
+                            </div>
+
+                            <div class="filter-section">
+                                <div class="filter-section-title">Budget Range (₹ Lakhs)</div>
+                                <div class="range-row">
+                                    <input type="number" id="minPrice" placeholder="Min" onchange="applyFilters()">
+                                    <input type="number" id="maxPrice" placeholder="Max" onchange="applyFilters()">
+                                </div>
+                            </div>
+
+                            <div class="filter-section">
+                                <div class="filter-section-title">Location</div>
+                                <div class="checkbox-group" id="locFilters">
+                                    <label><input type="checkbox" value="Saravanampatty" onchange="applyFilters()"> Saravanampatty</label>
+                                    <label><input type="checkbox" value="Ganapathy" onchange="applyFilters()"> Ganapathy</label>
+                                    <label><input type="checkbox" value="Peelamedu" onchange="applyFilters()"> Peelamedu</label>
+                                    <label><input type="checkbox" value="Singanallur" onchange="applyFilters()"> Singanallur</label>
+                                    <label><input type="checkbox" value="RS Puram" onchange="applyFilters()"> RS Puram</label>
+                                    <label><input type="checkbox" value="Vadavalli" onchange="applyFilters()"> Vadavalli</label>
+                                    <label><input type="checkbox" value="Kalapatti" onchange="applyFilters()"> Kalapatti</label>
+                                    <label><input type="checkbox" value="Sulur" onchange="applyFilters()"> Sulur</label>
+                                    <label><input type="checkbox" value="Thudiyalur" onchange="applyFilters()"> Thudiyalur</label>
+                                </div>
+                            </div>
+
+                            <div class="filter-section">
+                                <div class="filter-section-title">Bedrooms</div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" value="2" onchange="applyFilters()"> 2 BHK</label>
+                                    <label><input type="checkbox" value="3" onchange="applyFilters()"> 3 BHK</label>
+                                    <label><input type="checkbox" value="4" onchange="applyFilters()"> 4 BHK</label>
+                                </div>
+                            </div>
+
+                            <div class="filter-section">
+                                <div class="filter-section-title">Approval</div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" value="DTCP" onchange="applyFilters()"> DTCP Approved</label>
+                                    <label><input type="checkbox" value="CMDA" onchange="applyFilters()"> CMDA Approved</label>
+                                    <label><input type="checkbox" value="Panchayat" onchange="applyFilters()"> Panchayat</label>
+                                </div>
+                            </div>
+
+                            <div class="filter-section">
+                                <div class="filter-section-title">Facing</div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" value="North" onchange="applyFilters()"> North</label>
+                                    <label><input type="checkbox" value="South" onchange="applyFilters()"> South</label>
+                                    <label><input type="checkbox" value="East" onchange="applyFilters()"> East</label>
+                                    <label><input type="checkbox" value="West" onchange="applyFilters()"> West</label>
+                                </div>
+                            </div>
+
+                            <button class="btn-clear-filters" onclick="clearFilters()">Clear All Filters</button>
+                        </div>
+                    </aside>
+
+                    <div class="prop-panel">
+                        <div class="sort-bar">
+                            <div class="result-count" id="resultCount">Loading properties...</div>
+                            <div class="sort-controls">
+                                <select id="sortBy" onchange="applyFilters()">
+                                    <option value="created_at">Latest First</option>
+                                    <option value="price_asc">Price: Low to High</option>
+                                    <option value="price_desc">Price: High to Low</option>
+                                    <option value="views">Most Viewed</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="propGrid" class="prop-grid"></div>
+                        <div class="pagination" id="pagination"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-valuation">
+                <div class="invest-form">
+                    <div class="sec-label">AI Property Valuation</div>
+                    <div class="sec-title" style="font-size:28px">Get Instant Property Value Estimate</div>
+                    <p class="sec-desc" style="margin-bottom:30px">Our AI analyzes market data, location factors, and comparable properties to give you an accurate valuation.</p>
+                    <div class="row2">
+                        <div class="field"><label>Location</label>
+                            <select id="valLocation">
+                                <option>Saravanampatty</option><option>Ganapathy</option><option>Peelamedu</option>
+                                <option>Singanallur</option><option>RS Puram</option><option>Vadavalli</option>
+                                <option>Kalapatti</option><option>Sulur</option><option>Thudiyalur</option>
+                            </select></div>
+                        <div class="field"><label>Property Type</label>
+                            <select id="valType">
+                                <option>Residential Plot</option><option>Villa</option><option>House</option>
+                                <option>Apartment</option><option>Commercial Space</option>
+                            </select></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label>Area</label><input type="number" id="valArea" placeholder="e.g. 2400" value="1200"></div>
+                        <div class="field"><label>Area Unit</label>
+                            <select id="valAreaUnit"><option value="sqft">Sq Ft</option><option value="cent">Cent</option><option value="ground">Ground</option></select></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label>Age (Years)</label><input type="number" id="valAge" placeholder="0 for new" value="0"></div>
+                        <div class="field"><label>Facing</label>
+                            <select id="valFacing"><option>North</option><option>South</option><option>East</option><option>West</option></select></div>
+                    </div>
+                    <div class="row2">
+                        <div class="field"><label>Road Width (ft)</label><input type="number" id="valRoad" placeholder="30" value="30"></div>
+                        <div class="field"><label>Distance from Main Road (m)</label><input type="number" id="valDist" placeholder="100" value="100"></div>
+                    </div>
+                    <div class="field">
+                        <label>Amenities (select all that apply)</label>
+                        <div class="checkbox-group" style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+                            <label><input type="checkbox" value="Corner Plot"> Corner Plot</label>
+                            <label><input type="checkbox" value="Near Hospital"> Near Hospital</label>
+                            <label><input type="checkbox" value="Near School"> Near School</label>
+                            <label><input type="checkbox" value="Near IT Park"> Near IT Park</label>
+                            <label><input type="checkbox" value="Gated Community"> Gated Community</label>
+                            <label><input type="checkbox" value="Swimming Pool"> Swimming Pool</label>
+                        </div>
+                    </div>
+                    <button class="btn-gold" style="padding:15px 36px;border:none;cursor:pointer" onclick="doValuation()">Get AI Valuation ✨</button>
+                    <div id="valuationResult"></div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-invest">
+                <div class="invest-form">
+                    <div class="sec-label">AI Investment Advisor</div>
+                    <div class="sec-title" style="font-size:28px">Smart Investment Guidance</div>
+                    <p class="sec-desc" style="margin-bottom:30px">Get personalized real estate investment advice for Coimbatore based on your budget and goals.</p>
+                    <div class="field"><label>Your Budget (₹ Lakhs)</label>
+                        <input type="number" id="invBudget" placeholder="e.g. 50" value="50"></div>
+                    <div class="row2">
+                        <div class="field"><label>Purpose</label>
+                            <select id="invPurpose">
+                                <option value="buy to live">Buy to Live</option>
+                                <option value="buy to rent">Buy to Rent</option>
+                                <option value="investment">Pure Investment</option>
+                                <option value="commercial">Commercial Use</option>
+                            </select></div>
+                        <div class="field"><label>Risk Appetite</label>
+                            <select id="invRisk">
+                                <option value="low">Low (Safe)</option>
+                                <option value="medium" selected>Medium (Balanced)</option>
+                                <option value="high">High (Growth)</option>
+                            </select></div>
+                    </div>
+                    <div class="field"><label>Location Preference (optional)</label>
+                        <input type="text" id="invLocation" placeholder="e.g. Saravanampatty or leave blank for AI recommendation"></div>
+                    <button class="btn-gold" style="padding:15px 36px;border:none;cursor:pointer" onclick="doInvestmentAdvice()">Get AI Advice ✨</button>
+                    <div id="investResult"></div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-compare">
+                <div class="sec-label">Compare Properties</div>
+                <div class="sec-title" style="font-size:28px">Side-by-Side Comparison</div>
+                <p class="sec-desc" style="margin-bottom:30px">Add properties to compare from the listings, then get AI-powered analysis to help you decide.</p>
+                <div id="compareTabContent">
+                    <p style="color:var(--warm);font-size:14px">👈 Go to Properties tab and click "+ Compare" on any property card to add it here.</p>
+                </div>
+            </div>
+        </div>
+        <div class="view-all-wrap">
+            <a asp-controller="Home" asp-action="PropertyList" class="btn-primary">View All Listings</a>
+        </div>
+    </div>
+</section>
+
+<section class="section services-section">
+    <div class="container services-layout">
+        <div class="services-text">
+            <span class="section-tag">What We Do</span>
+            <h2>Services We Offer</h2>
+            <p>We truly care about our users and our product. We are a platform that helps people buy, sell, and rent land and homes in Coimbatore.</p>
+            <p>Whether you're looking to buy a new home, sell your current property, or find a place to rent, we have you covered.</p>
+            <div class="stats-row">
+                <div class="stat-box"><span class="big-num">30</span><span>Years Experience</span></div>
+                <div class="stat-box"><span class="big-num">1284</span><span>Property Bought</span></div>
+                <div class="stat-box"><span class="big-num">2354</span><span>Property Sold</span></div>
+            </div>
+        </div>
+        <div class="services-img">
+            <div class="img-placeholder"><i class="fas fa-city"></i><span>Coimbatore Properties</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="section why-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Our Values</span>
+            <h2>Plenty of Reasons to Choose Us</h2>
+            <p>Our agency has many specialized areas, but our CUSTOMERS are our real specialty.</p>
+        </div>
+        <div class="reasons-grid">
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-eye"></i></div><h4>Transparency</h4><p>We offer our services in an open way without anything to hide.</p></div>
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-lightbulb"></i></div><h4>Clarity</h4><p>We exhibit clarity of thought in providing valuable advice.</p></div>
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-bolt"></i></div><h4>Efficiency</h4><p>We're profound at making the best use of time and resources.</p></div>
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-shield-alt"></i></div><h4>Accountability</h4><p>We take complete responsibility for our work. Because we know what we do.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section testimonials-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Client Stories</span>
+            <h2>What Our Clients Say</h2>
+        </div>
+        <div class="testimonials-grid">
+            <div class="testimonial-card">
+                <div class="quote-icon">"</div>
+                <p>I bought a villa in Saravanampatti from STM Promoters. Loved their professionalism and the team. The villa was as expected and the team delivered what they said.</p>
+                <div class="client-info"><div class="client-avatar">R</div><div><strong>Rajesh</strong><span>Saravanampatti</span></div></div>
+            </div>
+            <div class="testimonial-card">
+                <div class="quote-icon">"</div>
+                <p>We got our dream home at Ganapathy. I did a lot of research and STM Promoters was with us throughout from step one. They are always ready to hear customer's needs.</p>
+                <div class="client-info"><div class="client-avatar">T</div><div><strong>Thangavel</strong><span>Ganapathy</span></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section video-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Watch &amp; Explore</span>
+            <h2>See Our Properties in Action</h2>
+            <p>Take a virtual tour of our finest listings across Coimbatore</p>
+        </div>
+        <div class="video-layout">
+            <div class="video-main">
+                <div class="video-label">🎬 Featured Property Tour</div>
+                <div class="video-wrapper" id="main-video-wrapper">
+                    <iframe id="main-video" src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1" title="STM Promoters - Featured Property Tour" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                <div class="video-caption">
+                    <h4>Premium Plots – Saravanampatti, Coimbatore</h4>
+                    <p>Explore our DTCP approved premium plots with excellent road access and nearby amenities.</p>
+                </div>
+            </div>
+            <div class="video-sidebar">
+                <h4 class="playlist-title"><i class="fas fa-list"></i> More Videos</h4>
+                <div class="playlist" id="playlist">
+                    <div class="playlist-item active" data-src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1" data-title="Premium Plots – Saravanampatti" data-desc="DTCP approved plots near IT Park">
+                        <div class="playlist-thumb"><i class="fas fa-play-circle"></i></div>
+                        <div class="playlist-info"><strong>Premium Plots – Saravanampatti</strong><span>DTCP Approved | 5.5 Cents</span></div>
+                    </div>
+                    <div class="playlist-item" data-src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1" data-title="Keeranatham IT Park Area Plots" data-desc="Prime location near IT corridor">
+                        <div class="playlist-thumb"><i class="fas fa-play-circle"></i></div>
+                        <div class="playlist-info"><strong>Keeranatham IT Park Area</strong><span>5.5 Cents | ₹17 Lakhs/cent</span></div>
+                    </div>
+                    <div class="playlist-item" data-src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1" data-title="Chitra Nagar Residential Plot" data-desc="Peaceful residential area in Coimbatore">
+                        <div class="playlist-thumb"><i class="fas fa-play-circle"></i></div>
+                        <div class="playlist-info"><strong>Chitra Nagar Residential Plot</strong><span>5.5 Cents | ₹22 Lakhs/cent</span></div>
+                    </div>
+                    <div class="playlist-item" data-src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1" data-title="Ganapathy Area Property" data-desc="Excellent connectivity and amenities">
+                        <div class="playlist-thumb"><i class="fas fa-play-circle"></i></div>
+                        <div class="playlist-info"><strong>Ganapathy Area Property</strong><span>3 Cents | ₹18 Lakhs/cent</span></div>
+                    </div>
+                </div>
+                <div class="custom-video-box">
+                    <p><i class="fas fa-link"></i> Add Your YouTube Link</p>
+                    <div class="custom-video-input">
+                        <input type="text" id="yt-link" placeholder="Paste YouTube URL here..." />
+                        <button id="yt-btn">Play</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section">
+    <div class="container cta-content home-enquiry-cta">
+        <div>
+            <span class="section-tag">Need Property Help?</span>
+            <h2>Looking to Sell, Buy, or Rent Your Property?</h2>
+            <p>Connect with our experts today. We can help you post a free ad, shortlist properties, or book a site visit.</p>
+        </div>
+        <div class="cta-buttons">
+            <a asp-controller="Home" asp-action="PostAd" class="btn-cta">Post Free Ad</a>
+            <a asp-controller="Home" asp-action="Contact" class="btn-cta btn-cta-dark">Contact Us</a>
+        </div>
+    </div>
+</section>
+
+<section class="home-contact-strip">
+    <div class="container home-contact-grid">
+        <div class="contact-detail">
+            <div class="contact-detail-icon"><i class="fas fa-map-marker-alt"></i></div>
+            <div><strong>Our Office</strong><span>Elango Street, Saravanampatti, Coimbatore, TN-641035.</span></div>
+        </div>
+        <div class="contact-detail">
+            <div class="contact-detail-icon"><i class="fas fa-phone-alt"></i></div>
+            <div><strong>Phone</strong><span>+91 9442868876</span></div>
+        </div>
+        <div class="contact-detail">
+            <div class="contact-detail-icon"><i class="fas fa-clock"></i></div>
+            <div><strong>Working Hours</strong><span>Mon - Sat: 9:00 AM - 6:00 PM</span></div>
+        </div>
+    </div>
+</section>
+
+<!-- Compare Bar -->
+<div class="compare-bar" id="compareBar">
+    <div style="color:#fff;font-size:13px;letter-spacing:.08em;text-transform:uppercase;flex-shrink:0">Compare:</div>
+    <div class="compare-items" id="compareItems"></div>
+    <div style="display:flex;gap:10px;flex-shrink:0">
+        <button class="btn-compare-now" onclick="doCompare()">Compare Now →</button>
+        <button class="btn-clear-filters" style="background:rgba(255,255,255,.1);color:#fff;border:none;padding:12px 18px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px" onclick="clearCompare()">Clear</button>
+    </div>
+</div>
+
+<!-- In-page Compare Modal -->
+<div class="compare-modal" id="compareModal">
+    <div class="compare-modal-inner">
+        <button class="modal-close" onclick="closeCompareModal()">✕</button>
+        <div id="compareModalContent"></div>
+    </div>
+</div>
+
+<!-- Property Detail Modal -->
+<div class="overlay" id="detailOverlay">
+  <div class="modal" style="max-width:800px">
+    <button class="modal-close" onclick="closeDetail()">✕</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<footer class="footer" id="contact">
+    <div class="container footer-grid">
+        <div class="footer-about">
+            <div class="footer-logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></div>
+            <p>STM Promoters helped thousands of clients to find the right property for their needs. We are helping people to buy and sell land, home in Coimbatore.</p>
+            <div class="social-links">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-whatsapp"></i></a>
+            </div>
+        </div>
+        <div class="footer-links">
+            <h4>Quick Links</h4>
+            <ul>
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </div>
+        <div class="footer-contact">
+            <h4>Contact Details</h4>
+            <p><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035.</p>
+            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>&copy; Copyright STM Promoters. All Rights Reserved. Crafted with &#10084; by <a href="#">BMO SOFTWARE</a></p>
+    </div>
+</footer>
+
+<div id="chatbot-fab" title="Chat with STM AI Assistant">
+    <div class="fab-pulse"></div>
+    <i class="fas fa-comment-dots" id="fab-icon"></i>
+    <span class="fab-badge" id="fab-badge">1</span>
+</div>
+
+<div id="chatbot-window" class="chatbot-hidden">
+    <div class="chat-header">
+        <div class="chat-header-left">
+            <div class="chat-avatar"><i class="fas fa-robot"></i><span class="online-dot"></span></div>
+            <div class="chat-header-info">
+                <strong>STM AI Assistant</strong>
+                <span id="chat-status">Online • Powered by Claude AI</span>
+            </div>
+        </div>
+        <button id="chat-close" class="chat-close-btn"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="chat-suggestions" id="chat-suggestions">
+        <button class="suggest-btn" data-q="Show me plots near Saravanampatti">Plots in Saravanampatti</button>
+        <button class="suggest-btn" data-q="Show DTCP approved plots">DTCP approved plots</button>
+        <button class="suggest-btn" data-q="How to post a free ad">Post free ad</button>
+    </div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <div id="chat-typing" class="chat-typing">Typing...</div>
+    <div class="chat-input-wrap">
+        <textarea id="chat-input" placeholder="Ask about properties, prices, locations..."></textarea>
+        <button id="chat-send"><i class="fas fa-paper-plane"></i></button>
+    </div>
+    <div class="chat-footer">
+        <button id="chat-clear" class="chat-clear-btn"><i class="fas fa-trash"></i> Clear</button>
+    </div>
+</div>

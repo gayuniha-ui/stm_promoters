@@ -1,0 +1,81 @@
+@{
+    ViewData["Title"] = "Property List";
+}
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList" class="active">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </nav>
+        <a asp-controller="Home" asp-action="Contact" class="btn-enquiry">Enquiry Now</a>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<div class="page-hero">
+    <div class="container">
+        <h1>Property Listings</h1>
+        <p>Browse all available properties in Coimbatore</p>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <div class="container filter-inner">
+        <select class="filter-select" id="filter-type">
+            <option value="">All Types</option>
+            <option value="sell">For Sale</option>
+            <option value="rent">For Rent</option>
+        </select>
+        <input class="filter-select" id="filter-location" placeholder="Search location..." style="cursor:text;" />
+        <button class="filter-btn" id="filter-btn"><i class="fas fa-search"></i> Search</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="property-list-grid" id="all-properties-grid"></div>
+</div>
+
+<footer class="footer" id="contact">
+    <div class="container footer-grid">
+        <div class="footer-about">
+            <div class="footer-logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></div>
+            <p>STM Promoters helped thousands of clients to find the right property for their needs.</p>
+            <div class="social-links">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-whatsapp"></i></a>
+            </div>
+        </div>
+        <div class="footer-links">
+            <h4>Quick Links</h4>
+            <ul>
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd">Buy / Sell</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </div>
+        <div class="footer-contact">
+            <h4>Contact Details</h4>
+            <p><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035.</p>
+            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>&copy; Copyright STM Promoters. All Rights Reserved.</p>
+    </div>
+</footer>
