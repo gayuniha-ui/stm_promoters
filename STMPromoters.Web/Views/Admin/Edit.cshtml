@@ -1,0 +1,49 @@
+@model AdminEditPropertyViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Edit Property";
+}
+<div class="admin-heading"><div><a asp-action="Review" asp-route-id="@Model.Id" class="back-link">← Back to review</a><h1>Edit complete record</h1><p>Update owner and property information. Status, views, images, and audit dates are preserved.</p></div></div>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="admin-panel admin-record-form">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+    <h2>Owner information</h2>
+    <div class="admin-form-grid">
+        <div><label asp-for="Name">Owner name *</label><input asp-for="Name" /><span asp-validation-for="Name"></span></div>
+        <div><label asp-for="Phone">Owner phone *</label><input asp-for="Phone" /><span asp-validation-for="Phone"></span></div>
+        <div><label asp-for="Email">Owner email</label><input asp-for="Email" /><span asp-validation-for="Email"></span></div>
+        <div><label asp-for="OwnerType">Owner type</label><input asp-for="OwnerType" /></div>
+    </div>
+    <h2>Property basics</h2>
+    <div class="admin-form-grid">
+        <div><label asp-for="AdType">Ad type *</label><input asp-for="AdType" /><span asp-validation-for="AdType"></span></div>
+        <div><label asp-for="PropertyType">Property category *</label><input asp-for="PropertyType" /><span asp-validation-for="PropertyType"></span></div>
+        <div class="wide"><label asp-for="Title">Listing title *</label><input asp-for="Title" /><span asp-validation-for="Title"></span></div>
+        <div><label asp-for="Price">Price *</label><input asp-for="Price" /><span asp-validation-for="Price"></span></div>
+        <div><label asp-for="Location">Location *</label><input asp-for="Location" /><span asp-validation-for="Location"></span></div>
+        <div class="wide"><label asp-for="Address">Address / landmark</label><input asp-for="Address" /></div>
+    </div>
+    <h2>Size and building details</h2>
+    <div class="admin-form-grid">
+        <div><label asp-for="LandArea">Land area</label><input asp-for="LandArea" type="number" step="0.01" /></div><div><label asp-for="LandAreaUnit">Land unit</label><input asp-for="LandAreaUnit" /></div>
+        <div><label asp-for="BuiltupArea">Built-up area</label><input asp-for="BuiltupArea" type="number" step="0.01" /></div><div><label asp-for="BuiltupAreaUnit">Built-up unit</label><input asp-for="BuiltupAreaUnit" /></div>
+        <div><label asp-for="Bedrooms"></label><input asp-for="Bedrooms" /></div><div><label asp-for="Bathrooms"></label><input asp-for="Bathrooms" /></div>
+        <div><label asp-for="Facing"></label><input asp-for="Facing" /></div><div><label asp-for="PropertyAge">Property age</label><input asp-for="PropertyAge" /></div>
+        <div><label asp-for="RoadWidth">Road width</label><input asp-for="RoadWidth" /></div><div><label asp-for="Availability"></label><input asp-for="Availability" /></div>
+    </div>
+    <h2>Rental, agriculture and commercial</h2>
+    <div class="admin-form-grid">
+        <div><label asp-for="Deposit"></label><input asp-for="Deposit" /></div><div><label asp-for="RentalPreference">Rental preference</label><input asp-for="RentalPreference" /></div>
+        <div><label asp-for="WaterSource">Water source</label><input asp-for="WaterSource" /></div><div><label asp-for="CropSoil">Crop / soil</label><input asp-for="CropSoil" /></div>
+        <div><label asp-for="SuitableFor">Suitable for</label><input asp-for="SuitableFor" /></div><div><label asp-for="CommercialFacilities">Commercial facilities</label><input asp-for="CommercialFacilities" /></div>
+    </div>
+    <h2>Approval, facilities and media</h2>
+    <div class="admin-form-grid">
+        <div><label asp-for="Approval"></label><input asp-for="Approval" /></div><div><label asp-for="Utilities"></label><input asp-for="Utilities" /></div>
+        <div class="wide"><label asp-for="AmenitiesText">Amenities / highlights</label><textarea asp-for="AmenitiesText" rows="2"></textarea></div>
+        <div><label asp-for="YoutubeUrl">YouTube URL</label><input asp-for="YoutubeUrl" /></div><div><label asp-for="InstagramUrl">Instagram URL</label><input asp-for="InstagramUrl" /></div>
+        <div><label asp-for="HomeTour">Home tour</label><input asp-for="HomeTour" /></div><div><label asp-for="HomeTourNotes">Home tour notes</label><input asp-for="HomeTourNotes" /></div>
+        <div class="wide"><label asp-for="Description">Description *</label><textarea asp-for="Description" rows="7"></textarea><span asp-validation-for="Description"></span></div>
+    </div>
+    <div class="form-actions"><a asp-action="Review" asp-route-id="@Model.Id" class="admin-btn">Cancel</a><button type="submit" class="admin-btn primary">Save complete record</button></div>
+</form>

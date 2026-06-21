@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - STM Admin</title>
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <aside class="admin-sidebar">
+        <a asp-controller="Admin" asp-action="Index" class="admin-brand">STM <span>Admin</span></a>
+        <nav>
+            <a asp-controller="Admin" asp-action="Index">Dashboard</a>
+            <a asp-controller="Admin" asp-action="Submissions">Properties</a>
+            <a asp-controller="Admin" asp-action="ExportReport">Download report</a>
+            <a asp-controller="Admin" asp-action="ChangePassword">Change password</a>
+            <a asp-controller="Home" asp-action="Index" target="_blank">View website</a>
+        </nav>
+        <form asp-controller="Admin" asp-action="Logout" method="post">
+            <button type="submit" class="admin-link-button">Sign out</button>
+        </form>
+    </aside>
+    <main class="admin-main">
+        @if (TempData["Message"] is string message)
+        {
+            <div class="admin-alert">@message</div>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

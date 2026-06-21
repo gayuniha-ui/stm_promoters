@@ -6,3 +6,5 @@ __pycache__/
 *.log
 dist/
 build/
+.keys/
+STMPromoters.Web/.keys/

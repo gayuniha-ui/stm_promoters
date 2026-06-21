@@ -1,0 +1,44 @@
+@model PostAdSubmission
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Review Property";
+}
+<div class="admin-heading">
+    <div><a asp-action="Submissions" class="back-link">← All properties</a><h1>@Model.Title</h1><p>@Model.Location</p></div>
+    <div class="heading-actions"><a asp-action="Edit" asp-route-id="@Model.Id" class="admin-btn primary">Edit complete record</a><span class="status large @Model.Status.ToLowerInvariant()">@Model.Status</span></div>
+</div>
+<div class="review-grid">
+    <section class="admin-panel">
+        @if (Model.ImagesCount > 0)
+        {
+            <div class="review-images">
+            @for (short i = 0; i < Model.ImagesCount; i++)
+            {
+                <img src="@Url.Action("PropertyImage", "Admin", new { propertyId = Model.Id, index = i })" alt="Property image" />
+            }
+            </div>
+        }
+        <h2>Property details</h2>
+        <dl class="detail-list">
+            <dt>Price</dt><dd>@Model.Price</dd><dt>Ad type</dt><dd>@Model.AdType</dd>
+            <dt>Category</dt><dd>@Model.PropertyType</dd><dt>Facing</dt><dd>@Model.Facing</dd>
+            <dt>Land area</dt><dd>@Model.LandArea @Model.LandAreaUnit</dd><dt>Built-up area</dt><dd>@Model.BuiltupArea @Model.BuiltupAreaUnit</dd>
+            <dt>Approval</dt><dd>@(Model.Approval ?? "—")</dd><dt>Amenities</dt><dd>@(Model.Amenities ?? "—")</dd>
+            <dt>Views</dt><dd>@Model.ViewCount</dd><dt>Submitted</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</dd>
+        </dl>
+        <h3>Description</h3><p class="description-text">@Model.Description</p>
+    </section>
+    <aside>
+        <section class="admin-panel"><h2>Owner</h2><p><strong>@Model.Name</strong><br />@Model.OwnerType</p><p><a href="tel:@Model.Phone">@Model.Phone</a><br /><a href="mailto:@Model.Email">@Model.Email</a></p><p>@Model.Address</p></section>
+        <section class="admin-panel action-panel">
+            <h2>Moderation</h2>
+            @if (Model.Status != "Approved") { <form asp-action="Approve" asp-route-id="@Model.Id" method="post"><button class="admin-btn success full" type="submit">Approve and publish</button></form> }
+            @if (Model.Status == "Approved") { <form asp-action="MarkSold" asp-route-id="@Model.Id" method="post"><button class="admin-btn warning full" type="submit">Mark as sold</button></form> }
+            @if (Model.Status != "Pending") { <form asp-action="MarkPending" asp-route-id="@Model.Id" method="post"><button class="admin-btn full" type="submit">Return to pending</button></form> }
+            @if (Model.Status == "Sold")
+            {
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Permanently delete this sold property and its images?');"><button class="admin-btn danger full" type="submit">Delete sold property</button></form>
+            }
+        </section>
+    </aside>
+</div>

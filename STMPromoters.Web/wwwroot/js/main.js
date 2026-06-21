@@ -536,7 +536,9 @@ if (propertyImages && imagePreviewGrid) {
 }
 
 if (postAdForm) {
-  postAdForm.addEventListener('submit', (event) => {
+  postAdForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
     let hasError = false;
 
     if (phoneInput && !validatePhoneNumber(phoneInput.value)) {
@@ -548,7 +550,7 @@ if (postAdForm) {
       phoneInput.removeAttribute('aria-invalid');
     }
 
-    if (emailInput && !validateEmailAddress(emailInput.value)) {
+    if (emailInput && emailInput.value.trim() && !validateEmailAddress(emailInput.value)) {
       showFieldError(emailError, 'Please enter a valid email address, for example name@example.com.');
       emailInput.setAttribute('aria-invalid', 'true');
       hasError = true;
@@ -557,19 +559,49 @@ if (postAdForm) {
       emailInput.removeAttribute('aria-invalid');
     }
 
-    if (hasError) {
-      event.preventDefault();
-      return;
-    }
+    if (hasError) return;
 
-    event.preventDefault();
     const files = propertyImages ? Array.from(propertyImages.files || []) : [];
     if (files.length > 5) return;
 
     const success = document.getElementById('post-success');
-    if (success) success.style.display = 'block';
-    postAdForm.reset();
-    selectedPropertyImages = [];
-    if (imagePreviewGrid) imagePreviewGrid.innerHTML = '';
+    const formData = new FormData(postAdForm);
+    const token = postAdForm.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+    try {
+      const response = await fetch(postAdForm.action, {
+        method: 'POST',
+        headers: token ? { 'RequestVerificationToken': token } : {},
+        body: formData
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const message = result?.errors?.length ? result.errors.join(' ') : 'Unable to save your ad right now.';
+        if (success) {
+          success.textContent = message;
+          success.style.display = 'block';
+          success.style.color = '#b42318';
+        }
+        return;
+      }
+
+      if (success) {
+        success.textContent = result?.message || 'Your free ad has been submitted successfully.';
+        success.style.display = 'block';
+        success.style.color = '#0f5132';
+      }
+
+      postAdForm.reset();
+      selectedPropertyImages = [];
+      if (imagePreviewGrid) imagePreviewGrid.innerHTML = '';
+    } catch (error) {
+      if (success) {
+        success.textContent = 'Something went wrong. Please try again.';
+        success.style.display = 'block';
+        success.style.color = '#b42318';
+      }
+    }
   });
 }

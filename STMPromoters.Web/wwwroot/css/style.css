@@ -541,8 +541,26 @@ img { max-width: 100%; display: block; }
 .chat-footer { padding: 0 14px 12px; }
 .chat-clear-btn { background: transparent; border: none; color: var(--text-light); font-size: 0.78rem; cursor: pointer; }
 
+/* Database-backed property listings */
+.property-db-image { background-size: cover; background-position: center; }
+.property-empty { margin: 50px 0; padding: 28px; text-align: center; color: var(--text-light); background: var(--white); border-radius: 10px; }
+.detail-image-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px; }
+.detail-image-grid img { width: 100%; height: 280px; object-fit: cover; border-radius: 8px; }
+.detail-image-grid img:first-child:last-child { grid-column: 1 / -1; height: 420px; }
+.property-description { white-space: pre-line; }
+.public-detail-list { display: grid; grid-template-columns: 140px 1fr; margin-top: 24px; }
+.public-detail-list dt, .public-detail-list dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.public-detail-list dt { font-weight: 600; }
+.stm-public-contact { display: grid; gap: 9px; margin: 12px 0 20px; }
+.stm-public-contact strong { font-size: 1.05rem; }
+.stm-public-contact a { color: var(--primary); overflow-wrap: anywhere; }
+.property-public-contact { display: grid; gap: 2px; margin: 10px 0; font-size: 0.8rem; color: var(--text-light); }
+.property-public-contact strong { color: var(--text); }
+
 /* Mobile */
 @media (max-width: 480px) {
+  .detail-image-grid { grid-template-columns: 1fr; }
+  .detail-image-grid img, .detail-image-grid img:first-child:last-child { height: 230px; grid-column: auto; }
   #chatbot-window { width: calc(100vw - 24px); right: 12px; bottom: 90px; max-height: 75vh; }
   #chatbot-fab { bottom: 18px; right: 18px; }
 }

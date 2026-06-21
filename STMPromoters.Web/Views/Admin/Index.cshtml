@@ -1,0 +1,40 @@
+@model AdminDashboardViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Dashboard";
+}
+<div class="admin-heading">
+    <div><h1>Dashboard</h1><p>Property moderation and performance overview</p></div>
+    <a asp-action="ExportReport" class="admin-btn">Export CSV report</a>
+</div>
+<section class="stat-grid">
+    <a asp-action="Submissions" class="stat-card"><span>Total submissions</span><strong>@Model.Total</strong></a>
+    <a asp-action="Submissions" asp-route-status="Pending" class="stat-card warning"><span>Needs review</span><strong>@Model.Pending</strong></a>
+    <a asp-action="Submissions" asp-route-status="Approved" class="stat-card success"><span>Live properties</span><strong>@Model.Approved</strong></a>
+    <a asp-action="Submissions" asp-route-status="Sold" class="stat-card muted"><span>Sold</span><strong>@Model.Sold</strong></a>
+    <div class="stat-card accent"><span>Total property views</span><strong>@Model.TotalViews</strong></div>
+</section>
+<div class="admin-two-column">
+    <section class="admin-panel">
+        <div class="panel-title"><h2>Recent submissions</h2><a asp-action="Submissions">View all</a></div>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead><tr><th>Property</th><th>Status</th><th>Submitted</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.RecentSubmissions)
+                {
+                    <tr><td><a asp-action="Review" asp-route-id="@item.Id">@item.Title</a><small>@item.Location</small></td><td><span class="status @item.Status.ToLowerInvariant()">@item.Status</span></td><td>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="admin-panel">
+        <div class="panel-title"><h2>Most viewed</h2></div>
+        @if (Model.MostViewed.Count == 0) { <p class="empty-state">No property views yet.</p> }
+        @foreach (var item in Model.MostViewed)
+        {
+            <div class="rank-row"><div><a asp-action="Review" asp-route-id="@item.Id">@item.Title</a><small>@item.Location</small></div><strong>@item.ViewCount views</strong></div>
+        }
+    </section>
+</div>

@@ -38,9 +38,10 @@
     <div class="container contact-layout">
         <div class="contact-form">
             <h3 data-i18n-key="submitProperty">Submit Your Property</h3>
-            <form id="post-ad-form" enctype="multipart/form-data">
+            <form id="post-ad-form" asp-controller="Home" asp-action="SubmitPostAd" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
                 <div class="form-section-title" data-i18n-key="ownerInfoTitle">Owner Information</div>
-                <div class="form-note"><small class="form-help" data-i18n-key="privacyNotice">Your personal information is safe, secure, and kept strictly confidential with us. We protect property owners, builders/promoters, and agents from spam calls, misleading inquiries, and unwanted contacts. STM Promoters connects genuine buyers and sellers for a faster, smoother, and stress-free property transaction experience.</small></div>
+                <div class="form-note"><small class="form-help" data-i18n-key="privacyNotice">Your personal information is protected and handled with complete confidentiality. STM Promoters safeguards property owners, builders, promoters, and agents from spam calls, fake inquiries, and unwanted contacts. We connect verified buyers and sellers, making property transactions faster, safer, and more efficient.</small></div>
                 <hr />
                 <div style="height:8px"></div>
                 <div class="form-row">
@@ -153,7 +154,12 @@
 
                 <div class="form-section-title" data-i18n-key="descriptionTitle">Description</div>
                 <div class="form-group"><label data-i18n-key="descriptionLabel">Property Description *</label><textarea name="description" placeholder="Describe access, nearby places, documents, rental conditions, agriculture details, water source, soil type, etc." required></textarea></div>
-                <div class="form-group"><label><input type="checkbox" name="consent" required /> <span data-i18n-key="consentText">I confirm the above property details are correct and STM Promoters can contact me for verification.</span></label></div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" name="consent" value="true" required />
+                        <span data-i18n-key="consentText">I confirm the above property details are correct and STM Promoters can contact me for verification.</span>
+                    </label>
+                </div>
                 <button type="submit" class="btn-submit" data-i18n-key="submitButton">Submit Free Ad</button>
                 <div class="form-success" id="post-success" data-i18n-key="postSuccess">Your free ad has been submitted successfully.</div>
             </form>

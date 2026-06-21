@@ -1,0 +1,30 @@
+@model AdminLoginViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Admin Login";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Login - STM Promoters</title>
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-login-page">
+    <form asp-action="Login" method="post" class="admin-login-card">
+        <h1>STM Admin</h1>
+        <p>Sign in to review and manage properties.</p>
+        <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
+        <input asp-for="ReturnUrl" type="hidden" />
+        <label asp-for="Username"></label>
+        <input asp-for="Username" autocomplete="username" />
+        <span asp-validation-for="Username" class="admin-validation"></span>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="admin-validation"></span>
+        <button type="submit" class="admin-btn primary">Sign in</button>
+        <a asp-controller="Home" asp-action="Index">Back to website</a>
+    </form>
+</body>
+</html>
