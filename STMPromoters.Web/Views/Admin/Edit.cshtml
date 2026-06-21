@@ -4,7 +4,32 @@
     ViewData["Title"] = "Edit Property";
 }
 <div class="admin-heading"><div><a asp-action="Review" asp-route-id="@Model.Id" class="back-link">← Back to review</a><h1>Edit complete record</h1><p>Update owner and property information. Status, views, images, and audit dates are preserved.</p></div></div>
-<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="admin-panel admin-record-form">
+<section class="admin-panel">
+    <h2>Property images</h2>
+    @if (Model.ImagesCount > 0)
+    {
+        <div class="admin-image-grid">
+            @for (short i = 0; i < Model.ImagesCount; i++)
+            {
+                <div class="admin-image-item">
+                    <img src="@Url.Action("PropertyImage", "Admin", new { propertyId = Model.Id, index = i })" alt="Property image @(i + 1)" />
+                    <span>@(i == 0 ? "Main image" : $"Image {i + 1}")</span>
+                    <form asp-action="DeleteImage" method="post" onsubmit="return confirm('Delete this property image?');">
+                        <input type="hidden" name="propertyId" value="@Model.Id" />
+                        <input type="hidden" name="index" value="@i" />
+                        <button type="submit" class="admin-btn danger small">Delete</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="empty-state">No images uploaded for this property.</p>
+    }
+</section>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="admin-panel admin-record-form">
     <input asp-for="Id" type="hidden" />
     <div asp-validation-summary="ModelOnly" class="admin-validation"></div>
     <h2>Owner information</h2>
@@ -44,6 +69,14 @@
         <div><label asp-for="YoutubeUrl">YouTube URL</label><input asp-for="YoutubeUrl" /></div><div><label asp-for="InstagramUrl">Instagram URL</label><input asp-for="InstagramUrl" /></div>
         <div><label asp-for="HomeTour">Home tour</label><input asp-for="HomeTour" /></div><div><label asp-for="HomeTourNotes">Home tour notes</label><input asp-for="HomeTourNotes" /></div>
         <div class="wide"><label asp-for="Description">Description *</label><textarea asp-for="Description" rows="7"></textarea><span asp-validation-for="Description"></span></div>
+    </div>
+    <h2>Add property images</h2>
+    <div class="admin-form-grid">
+        <div class="wide">
+            <label for="images">Upload new images</label>
+            <input type="file" id="images" name="images" accept="image/*" multiple />
+            <span class="admin-help">You can keep up to 5 images. New images are added after the current images.</span>
+        </div>
     </div>
     <div class="form-actions"><a asp-action="Review" asp-route-id="@Model.Id" class="admin-btn">Cancel</a><button type="submit" class="admin-btn primary">Save complete record</button></div>
 </form>

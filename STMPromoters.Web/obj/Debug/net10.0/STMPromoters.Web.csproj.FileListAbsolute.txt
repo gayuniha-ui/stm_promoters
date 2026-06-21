@@ -227,7 +227,6 @@ C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compresse
 C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\3ozc4hqav9-{0}-vtkm5xg13s-vtkm5xg13s.gz
 C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\0h3wuqe6x4-{0}-7hmezp5dq1-7hmezp5dq1.gz
 C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\7ei1ulz4me-{0}-3mh598fogo-3mh598fogo.gz
-C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\l5axwuvy1y-{0}-4rf3z0rw36-4rf3z0rw36.gz
 C:\Users\HP\Downloads\stm-promoters\.build-check\appsettings.Development.json
 C:\Users\HP\Downloads\stm-promoters\.build-check\appsettings.json
 C:\Users\HP\Downloads\stm-promoters\.build-check\STMPromoters.Web.staticwebassets.runtime.json
@@ -268,5 +267,6 @@ C:\Users\HP\Downloads\stm-promoters\.build-check\admin-edit\STMPromoters.Web.dep
 C:\Users\HP\Downloads\stm-promoters\.build-check\admin-edit\STMPromoters.Web.runtimeconfig.json
 C:\Users\HP\Downloads\stm-promoters\.build-check\admin-edit\STMPromoters.Web.dll
 C:\Users\HP\Downloads\stm-promoters\.build-check\admin-edit\STMPromoters.Web.pdb
-C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\5gukingdtt-{0}-fowyxwzo1n-fowyxwzo1n.gz
-C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\zb83w8rjo2-{0}-ezk3ojc3hm-ezk3ojc3hm.gz
+C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\5gukingdtt-{0}-6o8j89msvv-6o8j89msvv.gz
+C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\zb83w8rjo2-{0}-ye27lggvhs-ye27lggvhs.gz
+C:\Users\HP\Downloads\stm-promoters\STMPromoters.Web\obj\Debug\net10.0\compressed\l5axwuvy1y-{0}-ozvhpexn14-ozvhpexn14.gz

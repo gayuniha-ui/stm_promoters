@@ -80,11 +80,11 @@
       if (!r.ok) throw new Error('API error');
       const data = await r.json();
       const props = Array.isArray(data) ? data : (Array.isArray(data.properties) ? data.properties : []);
-      allProps = props.length ? props : demoProperties;
+      allProps = props;
       renderProps(allProps);
       return;
     } catch (e) {
-      allProps = (window.properties && window.properties.length) ? window.properties : demoProperties;
+      allProps = Array.isArray(window.properties) ? window.properties : [];
       renderProps(allProps);
     }
   }
@@ -116,18 +116,19 @@
   }
 
   function renderCard(p) {
-    const price = formatPrice(p.price, p.price_unit);
-    const icons = {'Residential Plot':'🏞️','Villa':'🏡','House':'🏠','Apartment':'🏢','Commercial Space':'🏪','Agricultural Land':'🌾'};
+    const price = formatPrice(p.price, p.price_unit, p.price_text);
+    const icons = {'Residential Plot':'🏞️','Residential Land / Plot':'🏞️','Villa':'🏡','House':'🏠','Apartment':'🏢','Commercial Space':'🏪','Shop / Showroom':'🏪','Office Space':'🏢','Agricultural Land':'🌾','Farm House':'🌾','Warehouse / Godown':'🏬'};
     const icon = icons[p.type] || '🏠';
     const inCompare = compareList.find(c => c.id === p.id);
     const compareText = inCompare ? '✓ Added' : '+ Compare';
     const compareClass = inCompare ? 'added' : '';
     const dtcpTag = p.is_dtcp ? '<span class="prop-tag tag-dtcp">DTCP</span>' : '';
     const cmdaTag = p.is_cmda ? '<span class="prop-tag tag-cmda">CMDA</span>' : '';
+    const imageStyle = p.image_url ? `style="background-image:url('${escapeHtml(p.image_url)}')"` : '';
     return `
       <div class="prop-card" id="card_${p.id}">
-        <div class="prop-img" onclick="openDetail('${p.id}')">
-          <div class="prop-img-icon">${icon}</div>
+        <div class="prop-img ${p.image_url ? 'has-photo' : ''}" ${imageStyle} onclick="openDetail('${p.id}')">
+          ${p.image_url ? '' : `<div class="prop-img-icon">${icon}</div>`}
           <div class="prop-badge">${p.badge || p.transaction || 'Sell'}</div>
           <button class="prop-compare-btn ${compareClass}" onclick="event.stopPropagation();toggleCompare('${p.id}')">${compareText}</button>
         </div>
@@ -146,9 +147,11 @@
       </div>`;
   }
 
-  function formatPrice(price, unit) {
+  function formatPrice(price, unit, priceText) {
+    if (!price && priceText) return escapeHtml(priceText);
     if (!price) return 'Price on request';
     const n = Number(price) || 0;
+    if (!n && priceText) return escapeHtml(priceText);
     if (unit === 'per_month') return `₹${Math.round(n/1000)}K <small>/ month</small>`;
     if (n >= 10000000) return `₹${(n/10000000).toFixed(2)} Cr`;
     if (n >= 100000) return `₹${(n/100000).toFixed(1)}L`;
@@ -206,17 +209,16 @@
     const type = document.getElementById('heroType')?.value;
     const loc = document.getElementById('heroLocation')?.value;
     const budget = document.getElementById('heroBudget')?.value;
-    const filters = {};
-    if (type) filters.type = type;
-    if (loc) filters.location = loc;
+    const params = new URLSearchParams();
+    if (type) params.set('propertyType', type);
+    if (loc) params.set('location', loc);
     if (budget) {
       const [min,max] = budget.split(',');
-      filters.min_price = Number(min);
-      filters.max_price = Number(max);
+      if (Number(min)) params.set('minPrice', String(Number(min) / 100000));
+      if (Number(max)) params.set('maxPrice', String(Number(max) / 100000));
     }
-    document.getElementById('search')?.scrollIntoView({behavior:'smooth'});
-    showMainTab('properties', document.querySelectorAll('.main-tab')[0]);
-    loadProperties(filters, 1);
+    const query = params.toString();
+    window.location.href = `/Home/PropertyList${query ? `?${query}` : ''}`;
   };
 
   function normalizeId(id) {
@@ -224,14 +226,17 @@
   }
 
   async function openDetail(id) {
+    const cleanId = normalizeId(id);
+    const prop = allProps.find(p => normalizeId(p.id) === cleanId);
+    window.location.href = prop?.detail_url || `/Home/PropertyDetail?id=${encodeURIComponent(cleanId)}`;
+    return;
+
     const overlay = document.getElementById('detailOverlay');
     const content = document.getElementById('detailContent');
     if (!overlay || !content) return;
     overlay.classList.add('open');
     content.innerHTML = '<div style="padding:40px;text-align:center">Loading...</div>';
 
-    const cleanId = normalizeId(id);
-    const prop = allProps.find(p => normalizeId(p.id) === cleanId);
     if (prop) return renderDetail(prop);
     try {
       const r = await fetch(`${API}/properties/${cleanId}`);
@@ -247,8 +252,8 @@
   }
 
   function renderDetail(p) {
-    const price = formatPrice(p.price, p.price_unit);
-    const icons = {'Residential Plot':'🏞️','Villa':'🏡','House':'🏠','Apartment':'🏢','Commercial Space':'🏪','Agricultural Land':'🌾'};
+    const price = formatPrice(p.price, p.price_unit, p.price_text);
+    const icons = {'Residential Plot':'🏞️','Residential Land / Plot':'🏞️','Villa':'🏡','House':'🏠','Apartment':'🏢','Commercial Space':'🏪','Shop / Showroom':'🏪','Office Space':'🏢','Agricultural Land':'🌾','Farm House':'🌾','Warehouse / Godown':'🏬'};
     const icon = icons[p.type] || '🏠';
     document.getElementById('detailContent').innerHTML = `
       <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">

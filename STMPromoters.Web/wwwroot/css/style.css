@@ -97,7 +97,11 @@ img { max-width: 100%; display: block; }
 .filter-inner { display: grid; grid-template-columns: 180px 1fr auto; gap: 12px; align-items: center; }
 .filter-select { width: 100%; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); padding: 12px 14px; font-family: var(--font-body); outline: none; }
 .filter-btn { border: none; border-radius: 12px; background: var(--dark); color: var(--white); padding: 12px 22px; font-family: var(--font-body); font-weight: 700; cursor: pointer; }
+.property-filter-grid { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 12px; align-items: center; }
+.property-filter-grid .filter-btn, .filter-reset { min-height: 44px; }
+.filter-reset { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 12px; background: var(--white); color: var(--text); padding: 10px 16px; font-weight: 700; font-size: .9rem; }
 .property-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 28px; padding: 42px 0 72px; }
+.property-card-link { color: inherit; display: block; }
 
 /* ===== HERO ===== */
 .hero { position: relative; min-height: 92vh; display: flex; align-items: center;
@@ -168,6 +172,7 @@ img { max-width: 100%; display: block; }
 .prop-card, .property-card { background: var(--white); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: all 0.3s; border: 1px solid var(--border); cursor: pointer; }
 .prop-card:hover, .property-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); }
 .prop-img, .property-img { position: relative; min-height: 220px; background: linear-gradient(135deg, #f2ede5, #e8ddd1); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.prop-img.has-photo { background-size: cover; background-position: center; }
 .prop-img-icon { font-size: 2.8rem; }
 .prop-badge, .property-badge { position: absolute; top: 14px; left: 14px; background: var(--primary); color: var(--white); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; letter-spacing: 1px; }
 .prop-compare-btn { position: absolute; right: 14px; bottom: 14px; border: none; padding: 10px 14px; border-radius: 999px; background: rgba(26,26,46,.9); color: #fff; font-size: 12px; cursor: pointer; transition: background .2s; }
@@ -400,6 +405,7 @@ img { max-width: 100%; display: block; }
   .input-with-unit{grid-template-columns:1fr}
   .image-preview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .filter-inner{grid-template-columns:1fr}
+  .property-filter-grid{grid-template-columns:1fr}
   .filter-btn{width:100%}
   .home-actions-section{padding:18px 0}
   .home-actions-layout{gap:20px}

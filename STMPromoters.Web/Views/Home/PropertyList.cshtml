@@ -1,6 +1,8 @@
 @model IReadOnlyList<PostAdSubmission>
 @{
     ViewData["Title"] = "Property List";
+    var formOptions = ViewBag.PostAdFormOptions as STMPromoters.Web.Models.PostAdFormOptions ?? new STMPromoters.Web.Models.PostAdFormOptions();
+    int? selectedBedrooms = ViewBag.Bedrooms as int?;
 }
 
 <div class="topbar">
@@ -34,15 +36,53 @@
 </div>
 
 <div class="filter-bar">
-    <form class="container filter-inner" method="get">
-        <select class="filter-select" name="type">
-            <option value="">All Types</option>
-            <option value="Sell" selected="@(ViewBag.Type == "Sell")">For Sale</option>
-            <option value="Rent" selected="@(ViewBag.Type == "Rent")">For Rent</option>
-            <option value="Lease" selected="@(ViewBag.Type == "Lease")">For Lease</option>
+    <form class="container property-filter-grid" method="get">
+        <select class="filter-select" name="transaction">
+            <option value="">All transactions</option>
+            @foreach (var option in formOptions.AdTypes)
+            {
+                <option value="@option" selected="@(ViewBag.Transaction == option)">@option</option>
+            }
+        </select>
+        <select class="filter-select" name="propertyType">
+            <option value="">All property types</option>
+            @foreach (var option in formOptions.PropertyCategories)
+            {
+                <option value="@option" selected="@(ViewBag.PropertyType == option)">@option</option>
+            }
         </select>
         <input class="filter-select" name="location" value="@ViewBag.Location" placeholder="Search location..." style="cursor:text;" />
+        <input class="filter-select" type="number" name="minPrice" value="@ViewBag.MinPrice" placeholder="Min budget (lakhs)" style="cursor:text;" />
+        <input class="filter-select" type="number" name="maxPrice" value="@ViewBag.MaxPrice" placeholder="Max budget (lakhs)" style="cursor:text;" />
+        <select class="filter-select" name="bedrooms">
+            <option value="">Any bedrooms</option>
+            @foreach (var option in new[] { 1, 2, 3, 4, 5 })
+            {
+                <option value="@option" selected="@(selectedBedrooms == option)">@(option == 5 ? "5+ BHK" : $"{option} BHK")</option>
+            }
+        </select>
+        <select class="filter-select" name="approved">
+            <option value="">Any approval</option>
+            @foreach (var option in formOptions.ApprovalTypes)
+            {
+                <option value="@option" selected="@(ViewBag.Approved == option)">@option</option>
+            }
+        </select>
+        <select class="filter-select" name="facing">
+            <option value="">Any facing</option>
+            @foreach (var option in formOptions.FacingOptions)
+            {
+                <option value="@option" selected="@(ViewBag.Facing == option)">@option</option>
+            }
+        </select>
+        <select class="filter-select" name="sortBy">
+            <option value="">Latest First</option>
+            <option value="price_asc" selected="@(ViewBag.SortBy == "price_asc")">Price: Low to High</option>
+            <option value="price_desc" selected="@(ViewBag.SortBy == "price_desc")">Price: High to Low</option>
+            <option value="views" selected="@(ViewBag.SortBy == "views")">Most Viewed</option>
+        </select>
         <button class="filter-btn" type="submit"><i class="fas fa-search"></i> Search</button>
+        <a asp-action="PropertyList" class="filter-reset">Clear filters</a>
     </form>
 </div>
 
@@ -50,7 +90,7 @@
     <div class="property-list-grid">
         @foreach (var property in Model)
         {
-            <div class="property-card">
+            <a asp-action="PropertyDetail" asp-route-id="@property.Id" class="property-card property-card-link">
                 <div class="property-img property-db-image" style="@(property.ImagesCount > 0 ? $"background-image:url('{Url.Action("PropertyImage", new { propertyId = property.Id, index = 0 })}')" : null)">
                     @if (property.ImagesCount == 0) { <i class="fas fa-home"></i> }
                     <span class="property-badge">@property.AdType</span>
@@ -61,9 +101,9 @@
                     <div class="property-price">@property.Price</div>
                     <div class="property-meta"><i class="fas fa-expand-arrows-alt"></i> @property.LandArea @property.LandAreaUnit</div>
                     <div class="property-public-contact"><strong>STM Promoters</strong><span>9442868876</span><span>stmpromoters@gmail.com</span></div>
-                    <a asp-action="PropertyDetail" asp-route-id="@property.Id" class="btn-details">See Details</a>
+                    <span class="btn-details">See Details</span>
                 </div>
-            </div>
+            </a>
         }
     </div>
     @if (Model.Count == 0)

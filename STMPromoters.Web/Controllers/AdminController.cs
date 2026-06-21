@@ -161,7 +161,8 @@ public class AdminController : Controller
             WaterSource = x.WaterSource, CropSoil = x.CropSoil, SuitableFor = x.SuitableFor,
             CommercialFacilities = x.CommercialFacilities, Approval = x.Approval, Utilities = x.Utilities,
             AmenitiesText = x.Amenities ?? string.Empty, YoutubeUrl = x.YoutubeUrl, InstagramUrl = x.InstagramUrl,
-            HomeTour = x.HomeTour, HomeTourNotes = x.HomeTourNotes, Description = x.Description, Consent = x.Consent
+            HomeTour = x.HomeTour, HomeTourNotes = x.HomeTourNotes, Description = x.Description, Consent = x.Consent,
+            ImagesCount = x.ImagesCount
         });
     }
 
@@ -210,9 +211,29 @@ public class AdminController : Controller
         x.HomeTourNotes = Clean(model.HomeTourNotes);
         x.Description = model.Description.Trim();
 
+        await AddUploadedImagesAsync(x);
         await _db.SaveChangesAsync();
         TempData["Message"] = "Property record updated successfully.";
         return RedirectToAction(nameof(Review), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteImage(Guid propertyId, short index)
+    {
+        var submission = await _db.PostAdSubmissions.FindAsync(propertyId);
+        if (submission is null) return NotFound();
+
+        var image = await _db.PostAdImages
+            .FirstOrDefaultAsync(x => x.PostAdSubmissionId == propertyId && x.ImageIndex == index);
+        if (image is null) return NotFound();
+
+        _db.PostAdImages.Remove(image);
+        await _db.SaveChangesAsync();
+        await ReindexImagesAsync(submission);
+
+        TempData["Message"] = "Property image deleted.";
+        return RedirectToAction(nameof(Edit), new { id = propertyId });
     }
 
     [HttpGet]
@@ -291,6 +312,47 @@ public class AdminController : Controller
 
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
             "text/csv", $"stm-property-report-{DateTime.UtcNow:yyyyMMdd}.csv");
+    }
+
+    private async Task AddUploadedImagesAsync(PostAdSubmission submission)
+    {
+        var files = Request.Form.Files
+            .Where(x => x.Name == "images" && x.Length > 0)
+            .Take(Math.Max(0, 5 - submission.ImagesCount))
+            .ToList();
+        if (files.Count == 0) return;
+
+        short nextIndex = (short)submission.ImagesCount;
+        foreach (var file in files)
+        {
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms);
+            _db.PostAdImages.Add(new PostAdImage
+            {
+                PostAdSubmissionId = submission.Id,
+                ImageIndex = nextIndex++,
+                FileName = Path.GetFileName(file.FileName),
+                ContentType = file.ContentType,
+                Data = ms.ToArray()
+            });
+        }
+
+        submission.ImagesCount = nextIndex;
+    }
+
+    private async Task ReindexImagesAsync(PostAdSubmission submission)
+    {
+        var images = await _db.PostAdImages
+            .Where(x => x.PostAdSubmissionId == submission.Id)
+            .OrderBy(x => x.ImageIndex)
+            .ThenBy(x => x.CreatedAt)
+            .ToListAsync();
+
+        for (short i = 0; i < images.Count; i++)
+            images[i].ImageIndex = i;
+
+        submission.ImagesCount = images.Count;
+        await _db.SaveChangesAsync();
     }
 
     private static string Csv(string? value) => $"\"{(value ?? string.Empty).Replace("\"", "\"\"")}\"";
