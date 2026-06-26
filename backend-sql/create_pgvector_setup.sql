@@ -31,3 +31,16 @@ CREATE INDEX IF NOT EXISTS idx_embeddings_embedding_l2 ON embeddings USING ivffl
 -- - Replace `1536` with the correct embedding dimension for your model.
 -- - Before using ivfflat you should run `SELECT vector_build_index('embeddings','embedding')` if using some pgvector deployment helpers; otherwise the CREATE INDEX is sufficient.
 -- - Adjust `lists` based on dataset size (larger datasets usually benefit from larger `lists`).
+
+-- Dedicated semantic index used by backend-python/semantic_search.py.
+-- BAAI/bge-small-en-v1.5 produces 384-dimensional embeddings.
+CREATE TABLE IF NOT EXISTS property_embeddings (
+  property_id UUID PRIMARY KEY REFERENCES postadsubmissions(id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  content_hash VARCHAR(64) NOT NULL,
+  embedding vector(384) NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_property_embeddings_cosine
+ON property_embeddings USING hnsw (embedding vector_cosine_ops);

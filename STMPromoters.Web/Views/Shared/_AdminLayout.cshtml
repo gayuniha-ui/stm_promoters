@@ -14,7 +14,7 @@
             <a asp-controller="Admin" asp-action="Submissions">Properties</a>
             <a asp-controller="Admin" asp-action="ExportReport">Download report</a>
             <a asp-controller="Admin" asp-action="ChangePassword">Change password</a>
-            <a asp-controller="Home" asp-action="Index" target="_blank">View website</a>
+            <a asp-controller="Home" asp-action="Index" target="_blank">Home / View website</a>
         </nav>
         <form asp-controller="Admin" asp-action="Logout" method="post">
             <button type="submit" class="admin-link-button">Sign out</button>
@@ -27,5 +27,7 @@
         }
         @RenderBody()
     </main>
+    <script src="~/js/image-fit.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

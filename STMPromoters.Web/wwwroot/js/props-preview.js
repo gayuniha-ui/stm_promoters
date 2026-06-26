@@ -59,7 +59,7 @@
     if (!grid) return;
     showSkeletons();
 
-    let url = `${API}/properties?page=${page}&limit=9`;
+    let url = `${API}/properties?page=${page}&limit=6`;
     if (filters.type) url += `&type=${encodeURIComponent(filters.type)}`;
     if (filters.location) url += `&location=${encodeURIComponent(filters.location)}`;
     if (filters.transaction) url += `&transaction=${encodeURIComponent(filters.transaction)}`;
@@ -106,31 +106,29 @@
   function renderProps(props) {
     const grid = document.getElementById(gridId);
     if (!grid) return;
+    const visibleProps = props.slice(0, 6);
     const countEl = document.getElementById('resultCount');
-    if (countEl) countEl.textContent = `${props.length} properties found`;
-    if (!props.length) {
+    if (countEl) countEl.textContent = `${visibleProps.length} properties found`;
+    if (!visibleProps.length) {
       grid.innerHTML = `<div class="no-results" style="grid-column:1/-1"><div class="no-results-icon">🏚️</div><h3>No properties found</h3><p>Try adjusting your filters or searching differently.</p></div>`;
       return;
     }
-    grid.innerHTML = props.map(p => renderCard(p)).join('');
+    grid.innerHTML = visibleProps.map(p => renderCard(p)).join('');
   }
 
   function renderCard(p) {
     const price = formatPrice(p.price, p.price_unit, p.price_text);
     const icons = {'Residential Plot':'🏞️','Residential Land / Plot':'🏞️','Villa':'🏡','House':'🏠','Apartment':'🏢','Commercial Space':'🏪','Shop / Showroom':'🏪','Office Space':'🏢','Agricultural Land':'🌾','Farm House':'🌾','Warehouse / Godown':'🏬'};
     const icon = icons[p.type] || '🏠';
-    const inCompare = compareList.find(c => c.id === p.id);
-    const compareText = inCompare ? '✓ Added' : '+ Compare';
-    const compareClass = inCompare ? 'added' : '';
     const dtcpTag = p.is_dtcp ? '<span class="prop-tag tag-dtcp">DTCP</span>' : '';
     const cmdaTag = p.is_cmda ? '<span class="prop-tag tag-cmda">CMDA</span>' : '';
-    const imageStyle = p.image_url ? `style="background-image:url('${escapeHtml(p.image_url)}')"` : '';
+    const detailUrl = new URL(p.detail_url || `/Home/PropertyDetail?id=${encodeURIComponent(p.id)}`, window.location.origin).href;
+    const shareText = encodeURIComponent(`${p.title || 'Property'}\nPrice: ${p.price_text || price.replace(/<[^>]*>/g, '')}\nLocation: ${p.location || 'Coimbatore'}\n${detailUrl}`);
     return `
-      <div class="prop-card" id="card_${p.id}">
-        <div class="prop-img ${p.image_url ? 'has-photo' : ''}" ${imageStyle} onclick="openDetail('${p.id}')">
-          ${p.image_url ? '' : `<div class="prop-img-icon">${icon}</div>`}
+      <div class="prop-card property-list-card" id="card_${p.id}">
+        <div class="prop-img ${p.image_url ? 'has-photo' : ''}" onclick="openDetail('${p.id}')">
+          ${p.image_url ? `<img class="property-image-backdrop" src="${escapeHtml(p.image_url)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="property-image-main" src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title || 'Property')}" loading="lazy" decoding="async">` : `<div class="prop-img-icon">${icon}</div>`}
           <div class="prop-badge">${p.badge || p.transaction || 'Sell'}</div>
-          <button class="prop-compare-btn ${compareClass}" onclick="event.stopPropagation();toggleCompare('${p.id}')">${compareText}</button>
         </div>
         <div class="prop-body" onclick="openDetail('${p.id}')">
           <div class="prop-badges">${dtcpTag}${cmdaTag}</div>
@@ -142,6 +140,9 @@
             ${p.bedrooms ? `<div class="prop-meta-i"><strong>${escapeHtml(p.bedrooms + ' BHK')}</strong>Config</div>` : ''}
             ${p.facing ? `<div class="prop-meta-i"><strong>${escapeHtml(p.facing)}</strong>Facing</div>` : ''}
             ${p.approved ? `<div class="prop-meta-i"><strong>${escapeHtml(p.approved)}</strong>Approval</div>` : ''}
+          </div>
+          <div class="property-card-actions">
+            <a class="btn-whatsapp-share" href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"><i class="fab fa-whatsapp"></i> Share</a>
           </div>
         </div>
       </div>`;
@@ -191,25 +192,83 @@
     }
   }
 
+  async function runPropertyListAiSearch(query) {
+    const propertiesSection = document.getElementById('properties');
+    const tab = document.getElementById('tab-properties');
+    const panel = tab?.querySelector('.prop-panel');
+    const banner = document.getElementById('aiResultBanner');
+    const button = document.querySelector('.search-card .ai-btn');
+    const originalText = button?.textContent || 'AI Search →';
+    if (!panel) return;
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Searching...';
+    }
+    if (banner) {
+      banner.style.display = 'flex';
+      banner.innerHTML = `<div class="ai-result-banner"><div class="ai-result-msg">✨ <strong>AI Search:</strong> Searching pgvector semantic matches...</div></div>`;
+    }
+    panel.classList.add('is-filtering');
+
+    try {
+      const params = new URLSearchParams({ aiQuery: query });
+      const response = await fetch(`/Home/PropertyList?${params.toString()}`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!response.ok) throw new Error('AI search failed');
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const updatedPanel = page.querySelector('.prop-panel');
+      if (!updatedPanel) throw new Error('Property results were not found');
+
+      updatedPanel.classList.add('home-property-panel');
+      panel.replaceWith(updatedPanel);
+
+      if (banner) {
+        const error = page.querySelector('.semantic-search-error');
+        banner.style.display = 'flex';
+        banner.innerHTML = error
+          ? `<div class="ai-result-banner ai-result-banner-error"><div class="ai-result-msg">⚠️ ${escapeHtml(error.textContent.trim())}</div></div>`
+          : `<div class="ai-result-banner"><div class="ai-result-msg">✨ <strong>AI Search:</strong> Showing semantic matches for “${escapeHtml(query)}”.</div><button class="ai-result-close" onclick="this.parentElement.parentElement.style.display='none'">×</button></div>`;
+      }
+      propertiesSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      if (banner) {
+        banner.style.display = 'flex';
+        banner.innerHTML = `<div class="ai-result-banner ai-result-banner-error"><div class="ai-result-msg">⚠️ AI search could not be completed. Please check the semantic API and try again.</div></div>`;
+      }
+      showToast('AI search unavailable. Please try again.', 'error');
+    } finally {
+      const currentPanel = tab?.querySelector('.prop-panel');
+      currentPanel?.classList.remove('is-filtering');
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  }
+
   window.doAiSearch = async function() {
     const q = document.getElementById('heroAiInput')?.value.trim();
     if (!q) return;
     document.getElementById('properties')?.scrollIntoView({behavior:'smooth'});
     showMainTab('properties', document.querySelectorAll('.main-tab')[0]);
-    runAiSearch(q);
+    runPropertyListAiSearch(q);
   };
 
   window.doSideAiSearch = async function() {
     const q = document.getElementById('sideAiInput')?.value.trim();
     if (!q) return;
-    runAiSearch(q);
+    runPropertyListAiSearch(q);
   };
 
   window.doHeroSearch = function() {
     const type = document.getElementById('heroType')?.value;
     const loc = document.getElementById('heroLocation')?.value;
     const budget = document.getElementById('heroBudget')?.value;
+    const transaction = document.querySelector('.search-card .tabs .tab.active')?.dataset.transaction;
     const params = new URLSearchParams();
+    if (transaction) params.set('transaction', transaction);
     if (type) params.set('propertyType', type);
     if (loc) params.set('location', loc);
     if (budget) {
@@ -219,6 +278,11 @@
     }
     const query = params.toString();
     window.location.href = `/Home/PropertyList${query ? `?${query}` : ''}`;
+  };
+
+  window.selectHeroTransaction = function(button) {
+    document.querySelectorAll('.search-card .tabs .tab').forEach(tab => tab.classList.remove('active'));
+    button?.classList.add('active');
   };
 
   function normalizeId(id) {

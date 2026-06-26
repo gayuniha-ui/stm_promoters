@@ -1,5 +1,7 @@
 @{
-    ViewData["Title"] = "Post Free Ad";
+    ViewData["Title"] = "Post Free Property Ad";
+    ViewData["MetaDescription"] = "Post a free property ad with STM Promoters for land, houses, villas, apartments, rentals, commercial spaces, farm houses, warehouses, and shops in Coimbatore.";
+    ViewData["CanonicalPath"] = Url.Action("PostAd", "Home");
     var formOptions = ViewBag.PostAdFormOptions as STMPromoters.Web.Models.PostAdFormOptions ?? new STMPromoters.Web.Models.PostAdFormOptions();
 }
 
@@ -16,12 +18,13 @@
         <nav class="nav" id="nav">
             <ul class="nav-links">
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
-                <li><a asp-controller="Home" asp-action="PostAd" class="active">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="active nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </nav>
-        <a asp-controller="Home" asp-action="Contact" class="btn-enquiry">Enquiry Now</a>
         <a href="#" id="langToggle" class="btn-lang" style="margin-left:8px;padding:6px 10px;background:#ffefc2;border-radius:4px;font-weight:600;color:#000;text-decoration:none;">தமிழ்</a>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
     </div>
@@ -31,6 +34,15 @@
         <div class="container">
         <h1 data-i18n-key="pageTitle">Post Free Ad</h1>
         <p>Share complete details for house, land, rent, commercial, or agricultural listings. Add up to 5 images and our team will publish your listing within 24 hours — completely free!</p>
+    </div>
+</div>
+<div class="breadcrumb-band">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Post Free Ad</span>
+        </nav>
     </div>
 </div>
 
@@ -192,6 +204,7 @@
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
                 <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>

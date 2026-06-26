@@ -1,8 +1,140 @@
 @model IReadOnlyList<PostAdSubmission>
 @{
-    ViewData["Title"] = "Property List";
+    ViewData["Title"] ??= "Property Listings in Coimbatore";
+    ViewData["MetaDescription"] ??= "Browse approved Coimbatore property listings from STM Promoters, including plots, villas, houses, apartments, rentals, commercial spaces, and agricultural land.";
+    ViewData["CanonicalPath"] ??= Url.Action("PropertyList", "Home");
     var formOptions = ViewBag.PostAdFormOptions as STMPromoters.Web.Models.PostAdFormOptions ?? new STMPromoters.Web.Models.PostAdFormOptions();
     int? selectedBedrooms = ViewBag.Bedrooms as int?;
+    var locations = new[]
+    {
+        "Saravanampatty", "Ganapathy", "Peelamedu", "Singanallur", "RS Puram", "Vadavalli", "Kalapatti",
+        "Sulur", "Thudiyalur", "Ondipudur", "Gandhipuram", "Saibaba Colony", "Race Course", "Ramanathapuram",
+        "Ukkadam", "Town Hall", "Kuniyamuthur", "Kovaipudur", "Podanur", "Sundarapuram", "Kurichi",
+        "Eachanari", "Madukkarai", "Perur", "Selvapuram", "Telungupalayam", "Puliakulam", "Lakshmi Mills",
+        "Avinashi Road", "Trichy Road", "Sathy Road", "Mettupalayam Road", "Vilankurichi", "Cheran Ma Nagar",
+        "Keeranatham", "Kovilpalayam", "Annur", "Neelambur", "Irugur", "Chinniyampalayam", "Karumathampatti",
+        "Somanur", "Kinathukadavu", "Malumichampatti", "Pollachi", "Thondamuthur", "Marudamalai",
+        "Bharathiar University", "PN Pudur", "Edayarpalayam", "Koundampalayam", "NGGO Colony", "Vellakinar",
+        "Narasimhanaickenpalayam", "Periyanaickenpalayam", "Veerapandi", "Mettupalayam", "Alanthurai",
+        "Karunya Nagar", "Palladam Road"
+    };
+    string? aiQuery = ViewBag.AiQuery as string;
+    string? transaction = ViewBag.Transaction as string;
+    string? propertyType = ViewBag.PropertyType as string;
+    var selectedLocations = ViewBag.Location as string[] ?? [];
+    decimal? minPrice = ViewBag.MinPrice as decimal?;
+    decimal? maxPrice = ViewBag.MaxPrice as decimal?;
+    string? approved = ViewBag.Approved as string;
+    string? facing = ViewBag.Facing as string;
+    string? sortBy = ViewBag.SortBy as string;
+
+    string RemoveFilterUrl(string filterName, string? removedLocation = null)
+    {
+        var query = new List<string> { "page=1" };
+        void Add(string key, object? value)
+        {
+            if (value is null) return;
+            var text = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(text)) return;
+            query.Add($"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(text)}");
+        }
+
+        Add("aiQuery", filterName == "aiQuery" ? null : aiQuery);
+        Add("transaction", filterName == "transaction" ? null : transaction);
+        Add("propertyType", filterName == "propertyType" ? null : propertyType);
+        if (filterName != "location")
+        {
+            foreach (var selectedLocation in selectedLocations)
+                Add("location", selectedLocation);
+        }
+        else if (!string.IsNullOrWhiteSpace(removedLocation))
+        {
+            foreach (var selectedLocation in selectedLocations.Where(x => !string.Equals(x, removedLocation, StringComparison.OrdinalIgnoreCase)))
+                Add("location", selectedLocation);
+        }
+        Add("minPrice", filterName == "price" ? null : minPrice);
+        Add("maxPrice", filterName == "price" ? null : maxPrice);
+        Add("bedrooms", filterName == "bedrooms" ? null : selectedBedrooms);
+        Add("approved", filterName == "approved" ? null : approved);
+        Add("facing", filterName == "facing" ? null : facing);
+        Add("sortBy", sortBy);
+        return $"{Url.Action("PropertyList")}?{string.Join("&", query)}";
+    }
+
+    string PageUrl(int targetPage)
+    {
+        var query = new List<string> { $"page={targetPage}" };
+        void Add(string key, object? value)
+        {
+            if (value is null) return;
+            var text = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(text)) return;
+            query.Add($"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(text)}");
+        }
+
+        Add("aiQuery", aiQuery);
+        Add("transaction", transaction);
+        Add("propertyType", propertyType);
+        foreach (var selectedLocation in selectedLocations)
+            Add("location", selectedLocation);
+        Add("minPrice", minPrice);
+        Add("maxPrice", maxPrice);
+        Add("bedrooms", selectedBedrooms);
+        Add("approved", approved);
+        Add("facing", facing);
+        Add("sortBy", sortBy);
+        return $"{Url.Action("PropertyList")}?{string.Join("&", query)}";
+    }
+
+    var hasActiveFilters = !string.IsNullOrWhiteSpace(aiQuery)
+        || !string.IsNullOrWhiteSpace(transaction)
+        || !string.IsNullOrWhiteSpace(propertyType)
+        || selectedLocations.Length > 0
+        || minPrice.HasValue
+        || maxPrice.HasValue
+        || selectedBedrooms.HasValue
+        || !string.IsNullOrWhiteSpace(approved)
+        || !string.IsNullOrWhiteSpace(facing);
+
+    var requestBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var configuration = Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration;
+    var configuredSiteUrl = configuration?["Seo:SiteUrl"]?.TrimEnd('/');
+    var siteUrl = string.IsNullOrWhiteSpace(configuredSiteUrl) ? requestBaseUrl : configuredSiteUrl;
+}
+
+@section Seo {
+    <script type="application/ld+json">
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@graph"] = new object[]
+        {
+            new Dictionary<string, object?>
+            {
+                ["@type"] = "BreadcrumbList",
+                ["itemListElement"] = new object[]
+                {
+                    new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 1, ["name"] = "Home", ["item"] = $"{siteUrl}/" },
+                    new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 2, ["name"] = "Property Listings", ["item"] = $"{siteUrl}{Url.Action("PropertyList", "Home")}" }
+                }
+            },
+            new Dictionary<string, object?>
+            {
+                ["@type"] = "ItemList",
+                ["name"] = "Coimbatore property listings from STM Promoters",
+                ["url"] = $"{siteUrl}{Url.Action("PropertyList", "Home")}",
+                ["numberOfItems"] = Model.Count,
+                ["itemListElement"] = Model.Select((property, index) => new Dictionary<string, object?>
+                {
+                    ["@type"] = "ListItem",
+                    ["position"] = index + 1,
+                    ["url"] = $"{siteUrl}{Url.Action("PropertyDetail", "Home", new { id = property.Id })}",
+                    ["name"] = property.Title
+                }).ToArray()
+            }
+        }
+    }))
+    </script>
 }
 
 <div class="topbar">
@@ -18,99 +150,482 @@
         <nav class="nav" id="nav">
             <ul class="nav-links">
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
-                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList" class="active">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </nav>
-        <a asp-controller="Home" asp-action="Contact" class="btn-enquiry">Enquiry Now</a>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
     </div>
 </header>
 
-<div class="page-hero">
+<div class="page-hero property-list-hero">
+    <div class="container property-list-hero-inner">
+        <div class="property-list-hero-copy">
+            <h1>Property Listings</h1>
+            <p>Browse all available properties in Coimbatore</p>
+        </div>
+        <section class="semantic-search-shell semantic-search-shell-v2 property-list-hero-search" aria-label="AI property search">
+            <form method="get" asp-action="PropertyList" id="semanticSearchForm" class="semantic-search-form">
+                <label class="sr-only" for="propertyAiQuery">Describe the property you want</label>
+                <div class="semantic-search-control">
+                    <div class="semantic-search-orb" aria-hidden="true"><i class="fas fa-wand-magic-sparkles"></i></div>
+                    <input id="propertyAiQuery" name="aiQuery" type="search" maxlength="250" required autocomplete="off"
+                           value="@ViewBag.AiQuery"
+                           placeholder="AI Search: 3 BHK villa near school with parking under 80 lakhs" />
+                    <button class="semantic-search-button" type="submit"><span>AI Search</span><i class="fas fa-arrow-right"></i></button>
+                </div>
+                <div class="semantic-search-hint"><i class="fas fa-keyboard"></i> Press Enter to search instantly</div>
+                <div class="ai-search-examples" aria-label="Example searches">
+                    <span>Try:</span>
+                    <button type="button" data-ai-example="Family-friendly 2 BHK near IT parks with car parking">Near IT parks</button>
+                    <button type="button" data-ai-example="DTCP approved plot in a peaceful area">Peaceful DTCP plot</button>
+                    <button type="button" data-ai-example="East-facing villa with a garden for sale">Villa with garden</button>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(ViewBag.AiQuery as string))
+                {
+                    <div class="semantic-search-status">
+                        @if (ViewBag.AiIsSemantic == true) { <span><i class="fas fa-check-circle"></i> Ranked by semantic similarity</span> }
+                        <a asp-action="PropertyList">Clear AI search</a>
+                    </div>
+                }
+            </form>
+        </section>
+    </div>
+</div>
+<div class="breadcrumb-band">
     <div class="container">
-        <h1>Property Listings</h1>
-        <p>Browse all available properties in Coimbatore</p>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Property Listings</span>
+        </nav>
     </div>
 </div>
 
-<div class="filter-bar">
-    <form class="container property-filter-grid" method="get">
-        <select class="filter-select" name="transaction">
-            <option value="">All transactions</option>
-            @foreach (var option in formOptions.AdTypes)
+<div class="container property-list-section">
+    @if (!string.IsNullOrWhiteSpace(ViewBag.AiSearchError as string))
+    {
+        <div class="semantic-search-error" role="alert"><i class="fas fa-circle-exclamation"></i> @ViewBag.AiSearchError</div>
+    }
+    <form class="filter-layout" method="get" asp-action="PropertyList" id="propertyListFilters">
+        @if (!string.IsNullOrWhiteSpace(ViewBag.AiQuery as string)) { <input type="hidden" name="aiQuery" value="@ViewBag.AiQuery" /> }
+        <aside class="filter-sidebar" id="filterSidebar">
+            <button class="filter-title filter-toggle" type="button" aria-expanded="false" onclick="this.closest('.filter-sidebar').classList.toggle('open'); this.setAttribute('aria-expanded', this.closest('.filter-sidebar').classList.contains('open'))">
+                <span>Filter Properties</span>
+                <i class="fas fa-sliders-h"></i>
+            </button>
+            <div class="filter-body">
+                <div class="filter-section">
+                    <div class="filter-section-title">Transaction</div>
+                    <div class="checkbox-group" data-single-filter>
+                        @foreach (var option in formOptions.AdTypes)
+                        {
+                            <label><input type="checkbox" name="transaction" value="@option" checked="@(ViewBag.Transaction == option)"> @option</label>
+                        }
+                    </div>
+                </div>
+                <div class="filter-section">
+                    <div class="filter-section-title">Property Type</div>
+                    <div class="checkbox-group" data-single-filter>
+                        @foreach (var option in formOptions.PropertyCategories)
+                        {
+                            <label><input type="checkbox" name="propertyType" value="@option" checked="@(ViewBag.PropertyType == option)"> @option</label>
+                        }
+                    </div>
+                </div>
+                <div class="filter-section">
+                    <div class="filter-section-title">Budget Range (₹ Lakhs)</div>
+                    <div class="range-row">
+                        <input type="number" name="minPrice" value="@ViewBag.MinPrice" min="0" placeholder="Min">
+                        <input type="number" name="maxPrice" value="@ViewBag.MaxPrice" min="0" placeholder="Max">
+                    </div>
+                </div>
+                <div class="filter-section">
+                    <div class="filter-section-title">Location</div>
+                    <select class="filter-location-list" name="location" multiple size="10" aria-label="Select one or more locations">
+                        @foreach (var option in locations)
+                        {
+                            <option value="@option" selected="@(selectedLocations.Contains(option, StringComparer.OrdinalIgnoreCase))">@option</option>
+                        }
+                    </select>
+                    <small class="filter-help">Hold Ctrl to select multiple areas.</small>
+                </div>
+                <div class="filter-section">
+                    <div class="filter-section-title">Bedrooms</div>
+                    <div class="checkbox-group" data-single-filter>
+                        @foreach (var option in new[] { 2, 3, 4 })
+                        {
+                            <label><input type="checkbox" name="bedrooms" value="@option" checked="@(selectedBedrooms == option)"> @option BHK</label>
+                        }
+                    </div>
+                </div>
+                <div class="filter-section">
+                    <div class="filter-section-title">Approval</div>
+                    <div class="checkbox-group" data-single-filter>
+                        @foreach (var option in formOptions.ApprovalTypes)
+                        {
+                            <label><input type="checkbox" name="approved" value="@option" checked="@(ViewBag.Approved == option)"> @option</label>
+                        }
+                    </div>
+                </div>
+                <div class="filter-section">
+                    <div class="filter-section-title">Facing</div>
+                    <div class="checkbox-group" data-single-filter>
+                        @foreach (var option in formOptions.FacingOptions)
+                        {
+                            <label><input type="checkbox" name="facing" value="@option" checked="@(ViewBag.Facing == option)"> @option</label>
+                        }
+                    </div>
+                </div>
+                <button class="btn-apply" type="submit">Apply Filters</button>
+                <a asp-action="PropertyList" class="btn-clear-filters property-filter-clear">Clear All Filters</a>
+            </div>
+        </aside>
+
+        <div class="prop-panel">
+            @if (hasActiveFilters)
             {
-                <option value="@option" selected="@(ViewBag.Transaction == option)">@option</option>
+                <div class="active-filter-panel" aria-label="Active filters">
+                    <div class="active-filter-heading">
+                        <span>Showing results for</span>
+                        <a asp-action="PropertyList" class="active-filter-clear">Clear all</a>
+                    </div>
+                    <div class="active-filter-chips">
+                        @if (!string.IsNullOrWhiteSpace(aiQuery))
+                        {
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("aiQuery")"><span>AI: @aiQuery</span><b aria-hidden="true">x</b></a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(transaction))
+                        {
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("transaction")"><span>@transaction</span><b aria-hidden="true">x</b></a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(propertyType))
+                        {
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("propertyType")"><span>@propertyType</span><b aria-hidden="true">x</b></a>
+                        }
+                        @foreach (var selectedLocation in selectedLocations)
+                        {
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("location", selectedLocation)"><span>Location: @selectedLocation</span><b aria-hidden="true">x</b></a>
+                        }
+                        @if (minPrice.HasValue || maxPrice.HasValue)
+                        {
+                            var budgetText = minPrice.HasValue && maxPrice.HasValue
+                                ? $"Budget: {minPrice:0.##}L - {maxPrice:0.##}L"
+                                : minPrice.HasValue ? $"Budget: from {minPrice:0.##}L" : $"Budget: up to {maxPrice:0.##}L";
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("price")"><span>@budgetText</span><b aria-hidden="true">x</b></a>
+                        }
+                        @if (selectedBedrooms.HasValue)
+                        {
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("bedrooms")"><span>@selectedBedrooms BHK</span><b aria-hidden="true">x</b></a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(approved))
+                        {
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("approved")"><span>@approved</span><b aria-hidden="true">x</b></a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(facing))
+                        {
+                            <a class="active-filter-chip" href="@RemoveFilterUrl("facing")"><span>@facing facing</span><b aria-hidden="true">x</b></a>
+                        }
+                    </div>
+                </div>
             }
-        </select>
-        <select class="filter-select" name="propertyType">
-            <option value="">All property types</option>
-            @foreach (var option in formOptions.PropertyCategories)
+            <div class="sort-bar">
+                <div>
+                    <div class="result-count">@ViewBag.TotalProperties properties found</div>
+                    @if (ViewBag.AiInterpretation is string[] interpreted && interpreted.Length > 0)
+                    {
+                        <div class="ai-interpretation" aria-label="AI understood filters">
+                            <span>AI understood:</span>
+                            @foreach (var item in interpreted) { <span class="ai-filter-chip">@item</span> }
+                        </div>
+                    }
+                </div>
+                <div class="sort-controls">
+                    <select name="sortBy" aria-label="Sort properties">
+                        <option value="">Latest First</option>
+                        <option value="price_asc" selected="@(ViewBag.SortBy == "price_asc")">Price: Low to High</option>
+                        <option value="price_desc" selected="@(ViewBag.SortBy == "price_desc")">Price: High to Low</option>
+                        <option value="views" selected="@(ViewBag.SortBy == "views")">Most Viewed</option>
+                    </select>
+                </div>
+            </div>
+            <div class="property-list-grid">
+        @foreach (var property in Model)
+        {
+            var detailUrl = Url.Action("PropertyDetail", "Home", new { id = property.Id }, Context.Request.Scheme) ?? string.Empty;
+            var shareText = Uri.EscapeDataString($"{property.Title}\nPrice: {property.Price}\nLocation: {property.Location}\n{detailUrl}");
+            var displayPrice = property.Price.TrimStart().StartsWith("₹") || property.Price.TrimStart().StartsWith("Rs", StringComparison.OrdinalIgnoreCase)
+                ? property.Price
+                : $"₹{property.Price}";
+            <article class="prop-card property-list-card" role="link" tabindex="0" data-card-url="@Url.Action("PropertyDetail", new { id = property.Id })" aria-label="View @property.Title">
+                <a asp-action="PropertyDetail" asp-route-id="@property.Id" class="property-card-image-link" aria-label="View @property.Title">
+                <div class="prop-img @(property.ImagesCount > 0 ? "has-photo" : null)">
+                    @if (property.ImagesCount > 0)
+                    {
+                        var cardImageUrl = Url.Action("PropertyImage", new { propertyId = property.Id, index = 0 });
+                        <img class="property-image-backdrop" src="@cardImageUrl" alt="" aria-hidden="true" width="420" height="280" loading="lazy" decoding="async" />
+                        <img class="property-image-main" src="@cardImageUrl" alt="@property.Title in @property.Location" width="420" height="280" loading="lazy" decoding="async" />
+                    }
+                    @if (property.ImagesCount == 0) { <div class="prop-img-icon"><i class="fas fa-home"></i></div> }
+                    <span class="prop-badge">@property.AdType</span>
+                </div>
+                </a>
+                <div class="prop-body">
+                    @if (!string.IsNullOrWhiteSpace(property.Approval))
+                    {
+                        <div class="prop-badges"><span class="prop-tag tag-dtcp">@property.Approval</span></div>
+                    }
+                    <div class="prop-price property-price-full">@displayPrice</div>
+                    <h5 class="prop-title property-card-title"><a asp-action="PropertyDetail" asp-route-id="@property.Id">@property.Title</a></h5>
+                    <div class="prop-loc"><i class="fas fa-map-marker-alt"></i> @property.Location</div>
+                    <div class="prop-meta">
+                        @if (property.LandArea.HasValue) { <div class="prop-meta-i"><strong>@property.LandArea @property.LandAreaUnit</strong>Area</div> }
+                        @if (!string.IsNullOrWhiteSpace(property.Bedrooms)) { <div class="prop-meta-i"><strong>@property.Bedrooms</strong>Config</div> }
+                        @if (!string.IsNullOrWhiteSpace(property.Facing)) { <div class="prop-meta-i"><strong>@property.Facing</strong>Facing</div> }
+                        @if (!string.IsNullOrWhiteSpace(property.Approval)) { <div class="prop-meta-i"><strong>@property.Approval</strong>Approval</div> }
+                    </div>
+                    <div class="property-card-actions">
+                        <a class="btn-whatsapp-share" href="https://wa.me/?text=@shareText" target="_blank" rel="noopener noreferrer" data-card-action aria-label="Share @property.Title on WhatsApp"><i class="fab fa-whatsapp"></i> Share</a>
+                    </div>
+                </div>
+            </article>
+        }
+            </div>
+            @if (Model.Count == 0)
             {
-                <option value="@option" selected="@(ViewBag.PropertyType == option)">@option</option>
+                <p class="property-empty">No approved properties match your search.</p>
             }
-        </select>
-        <input class="filter-select" name="location" value="@ViewBag.Location" placeholder="Search location..." style="cursor:text;" />
-        <input class="filter-select" type="number" name="minPrice" value="@ViewBag.MinPrice" placeholder="Min budget (lakhs)" style="cursor:text;" />
-        <input class="filter-select" type="number" name="maxPrice" value="@ViewBag.MaxPrice" placeholder="Max budget (lakhs)" style="cursor:text;" />
-        <select class="filter-select" name="bedrooms">
-            <option value="">Any bedrooms</option>
-            @foreach (var option in new[] { 1, 2, 3, 4, 5 })
+            @if ((int)ViewBag.TotalPages > 1)
             {
-                <option value="@option" selected="@(selectedBedrooms == option)">@(option == 5 ? "5+ BHK" : $"{option} BHK")</option>
+                <nav class="pagination" aria-label="Property pages">
+                    @if ((int)ViewBag.CurrentPage > 1)
+                    {
+                        <a href="@PageUrl((int)ViewBag.CurrentPage - 1)">Previous</a>
+                    }
+                    <span>Page @ViewBag.CurrentPage of @ViewBag.TotalPages</span>
+                    @if ((int)ViewBag.CurrentPage < (int)ViewBag.TotalPages)
+                    {
+                        <a href="@PageUrl((int)ViewBag.CurrentPage + 1)">Next</a>
+                    }
+                </nav>
             }
-        </select>
-        <select class="filter-select" name="approved">
-            <option value="">Any approval</option>
-            @foreach (var option in formOptions.ApprovalTypes)
-            {
-                <option value="@option" selected="@(ViewBag.Approved == option)">@option</option>
-            }
-        </select>
-        <select class="filter-select" name="facing">
-            <option value="">Any facing</option>
-            @foreach (var option in formOptions.FacingOptions)
-            {
-                <option value="@option" selected="@(ViewBag.Facing == option)">@option</option>
-            }
-        </select>
-        <select class="filter-select" name="sortBy">
-            <option value="">Latest First</option>
-            <option value="price_asc" selected="@(ViewBag.SortBy == "price_asc")">Price: Low to High</option>
-            <option value="price_desc" selected="@(ViewBag.SortBy == "price_desc")">Price: High to Low</option>
-            <option value="views" selected="@(ViewBag.SortBy == "views")">Most Viewed</option>
-        </select>
-        <button class="filter-btn" type="submit"><i class="fas fa-search"></i> Search</button>
-        <a asp-action="PropertyList" class="filter-reset">Clear filters</a>
+        </div>
     </form>
 </div>
 
-<div class="container">
-    <div class="property-list-grid">
-        @foreach (var property in Model)
-        {
-            <a asp-action="PropertyDetail" asp-route-id="@property.Id" class="property-card property-card-link">
-                <div class="property-img property-db-image" style="@(property.ImagesCount > 0 ? $"background-image:url('{Url.Action("PropertyImage", new { propertyId = property.Id, index = 0 })}')" : null)">
-                    @if (property.ImagesCount == 0) { <i class="fas fa-home"></i> }
-                    <span class="property-badge">@property.AdType</span>
-                </div>
-                <div class="property-body">
-                    <div class="property-location"><i class="fas fa-map-marker-alt"></i> @property.Location</div>
-                    <h5>@property.Title</h5>
-                    <div class="property-price">@property.Price</div>
-                    <div class="property-meta"><i class="fas fa-expand-arrows-alt"></i> @property.LandArea @property.LandAreaUnit</div>
-                    <div class="property-public-contact"><strong>STM Promoters</strong><span>9442868876</span><span>stmpromoters@gmail.com</span></div>
-                    <span class="btn-details">See Details</span>
-                </div>
-            </a>
-        }
-    </div>
-    @if (Model.Count == 0)
-    {
-        <p class="property-empty">No approved properties match your search.</p>
-    }
-</div>
+@section Scripts {
+    <script>
+        const propertyFilterForm = document.getElementById('propertyListFilters');
+        let activeFilterRequest;
+
+        const syncFilterFormFromUrl = url => {
+            const params = new URL(url, window.location.origin).searchParams;
+            const setValue = (selector, value) => {
+                const input = propertyFilterForm.querySelector(selector);
+                if (input) input.value = value || '';
+            };
+
+            syncAiQueryIntoFilters(params.get('aiQuery') || '');
+            if (aiQuery) aiQuery.value = params.get('aiQuery') || '';
+            setValue('input[name="minPrice"]', params.get('minPrice'));
+            setValue('input[name="maxPrice"]', params.get('maxPrice'));
+            setValue('select[name="sortBy"]', params.get('sortBy'));
+            const locationValues = params.getAll('location');
+            propertyFilterForm.querySelectorAll('select[name="location"] option').forEach(option => {
+                option.selected = locationValues.includes(option.value);
+            });
+
+            ['transaction', 'propertyType', 'bedrooms', 'approved', 'facing'].forEach(name => {
+                const value = params.get(name) || '';
+                propertyFilterForm.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+                    input.checked = value !== '' && input.value === value;
+                });
+            });
+        };
+
+        const refreshPropertyPanelFromUrl = async (url, { scroll = false } = {}) => {
+            activeFilterRequest?.abort();
+            activeFilterRequest = new AbortController();
+            const currentRequest = activeFilterRequest;
+            const panel = propertyFilterForm.querySelector('.prop-panel');
+            panel.classList.add('is-filtering');
+
+            try {
+                const response = await fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: currentRequest.signal
+                });
+                if (!response.ok) throw new Error('Unable to filter properties');
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const updatedPanel = page.querySelector('.prop-panel');
+                if (!updatedPanel) throw new Error('Property results were not found');
+                panel.innerHTML = updatedPanel.innerHTML;
+                syncFilterFormFromUrl(url);
+                window.history.replaceState({}, '', url);
+                if (scroll) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                window.location.href = url;
+            } finally {
+                if (activeFilterRequest === currentRequest) panel.classList.remove('is-filtering');
+            }
+        };
+
+        const refreshPropertyCards = async () => {
+            const query = new URLSearchParams(new FormData(propertyFilterForm));
+            const url = `${propertyFilterForm.action || window.location.pathname}?${query.toString()}`;
+            await refreshPropertyPanelFromUrl(url);
+        };
+
+        propertyFilterForm.addEventListener('submit', event => {
+            event.preventDefault();
+            refreshPropertyCards();
+        });
+
+        const aiQuery = document.getElementById('propertyAiQuery');
+        const semanticSearchForm = document.getElementById('semanticSearchForm');
+        const syncAiQueryIntoFilters = value => {
+            let hidden = propertyFilterForm.querySelector('input[name="aiQuery"]');
+            if (!value) {
+                hidden?.remove();
+                return;
+            }
+            if (!hidden) {
+                hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'aiQuery';
+                propertyFilterForm.prepend(hidden);
+            }
+            hidden.value = value;
+        };
+        const showSemanticError = message => {
+            let error = document.querySelector('.semantic-search-error');
+            if (!message) {
+                error?.remove();
+                return;
+            }
+            if (!error) {
+                error = document.createElement('div');
+                error.className = 'semantic-search-error';
+                error.setAttribute('role', 'alert');
+                document.querySelector('.semantic-search-shell').after(error);
+            }
+            error.innerHTML = `<i class="fas fa-circle-exclamation"></i> ${message}`;
+        };
+        const runSemanticSearch = async event => {
+            event.preventDefault();
+            activeFilterRequest?.abort();
+            activeFilterRequest = new AbortController();
+            const currentRequest = activeFilterRequest;
+            const button = semanticSearchForm.querySelector('.semantic-search-button');
+            const buttonText = button.querySelector('span');
+            const originalText = buttonText.textContent;
+            const panel = propertyFilterForm.querySelector('.prop-panel');
+            const query = new URLSearchParams(new FormData(semanticSearchForm));
+            const url = `${semanticSearchForm.action || window.location.pathname}?${query.toString()}`;
+
+            button.disabled = true;
+            buttonText.textContent = 'Searching vectors…';
+            panel.classList.add('is-filtering');
+            showSemanticError('');
+
+            try {
+                const response = await fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: currentRequest.signal
+                });
+                if (!response.ok) throw new Error('AI search failed');
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const updatedPanel = page.querySelector('.prop-panel');
+                if (!updatedPanel) throw new Error('Property results were not found');
+                panel.innerHTML = updatedPanel.innerHTML;
+
+                const updatedError = page.querySelector('.semantic-search-error');
+                showSemanticError(updatedError?.textContent?.trim() || '');
+                syncAiQueryIntoFilters(aiQuery.value.trim());
+                window.history.replaceState({}, '', url);
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    showSemanticError('AI search could not be completed. Please check the semantic API and try again.');
+                }
+            } finally {
+                if (activeFilterRequest === currentRequest) {
+                    panel.classList.remove('is-filtering');
+                    button.disabled = false;
+                    buttonText.textContent = originalText;
+                }
+            }
+        };
+        document.querySelectorAll('[data-ai-example]').forEach(button => {
+            button.addEventListener('click', () => {
+                aiQuery.value = button.dataset.aiExample;
+                aiQuery.focus();
+            });
+        });
+        aiQuery.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                semanticSearchForm.requestSubmit();
+            }
+        });
+        semanticSearchForm.addEventListener('submit', runSemanticSearch);
+        document.getElementById('semanticSearchForm').addEventListener('submit', event => {
+            const button = event.currentTarget.querySelector('.semantic-search-button');
+            button.disabled = true;
+            button.querySelector('span').textContent = 'Searching vectors…';
+        });
+
+        document.querySelectorAll('#propertyListFilters [data-single-filter]').forEach(group => {
+            group.addEventListener('change', event => {
+                if (!event.target.matches('input[type="checkbox"]') || !event.target.checked) return;
+                group.querySelectorAll('input[type="checkbox"]').forEach(input => {
+                    if (input !== event.target) input.checked = false;
+                });
+            });
+        });
+
+        document.querySelectorAll('#propertyListFilters input[type="checkbox"]').forEach(input => {
+            input.addEventListener('change', () => {
+                window.setTimeout(refreshPropertyCards, 0);
+            });
+        });
+
+        document.querySelectorAll('#propertyListFilters input[type="number"], #propertyListFilters select[name="location"]').forEach(input => {
+            input.addEventListener('change', refreshPropertyCards);
+        });
+
+        propertyFilterForm.addEventListener('change', event => {
+            if (event.target.matches('select[name="sortBy"]')) refreshPropertyCards();
+        });
+
+        propertyFilterForm.addEventListener('click', event => {
+            const filterLink = event.target.closest('.active-filter-chip, .active-filter-clear');
+            if (filterLink) {
+                event.preventDefault();
+                refreshPropertyPanelFromUrl(filterLink.href, { scroll: false });
+                return;
+            }
+
+            const card = event.target.closest('[data-card-url]');
+            if (!card || event.target.closest('[data-card-action]')) return;
+            if (event.target.closest('a')) return;
+            window.location.href = card.dataset.cardUrl;
+        });
+
+        propertyFilterForm.addEventListener('keydown', event => {
+            const card = event.target.closest('[data-card-url]');
+            if (!card || event.target.closest('[data-card-action]')) return;
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                window.location.href = card.dataset.cardUrl;
+            }
+        });
+    </script>
+}
 
 <footer class="footer" id="contact">
     <div class="container footer-grid">
@@ -129,6 +644,7 @@
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
                 <li><a asp-controller="Home" asp-action="PostAd">Buy / Sell</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>

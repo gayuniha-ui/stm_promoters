@@ -8,3 +8,6 @@ dist/
 build/
 .keys/
 STMPromoters.Web/.keys/
+.build-check/
+.tools/
+.venv-semantic/

@@ -355,52 +355,9 @@ function syncImageInputFiles() {
 }
 
 function optimizeImageFile(file) {
-  const maxDimension = 1800;
-  const quality = 0.88;
-
-  return new Promise((resolve) => {
-    if (!file.type.startsWith('image/') || file.type === 'image/gif') {
-      resolve(file);
-      return;
-    }
-
-    const image = new Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      const largestSide = Math.max(image.width, image.height);
-      if (largestSide <= maxDimension && file.size <= 1200 * 1024) {
-        resolve(file);
-        return;
-      }
-
-      const scale = Math.min(1, maxDimension / largestSide);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(image.width * scale);
-      canvas.height = Math.round(image.height * scale);
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          resolve(file);
-          return;
-        }
-
-        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), {
-          type: 'image/jpeg',
-          lastModified: Date.now()
-        }));
-      }, 'image/jpeg', quality);
-    };
-
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(file);
-    };
-
-    image.src = objectUrl;
-  });
+  return window.fitPropertyImageFile
+    ? window.fitPropertyImageFile(file)
+    : Promise.resolve(file);
 }
 
 function renderPropertyImageManager() {
@@ -455,8 +412,11 @@ async function updateManagedImages(filesToAdd) {
     return;
   }
 
-  showImageError('Optimizing images for upload...');
-  const optimizedImages = await Promise.all(images.map(optimizeImageFile));
+  showImageError('Preparing the main card image...');
+  const hasPrimaryImage = selectedPropertyImages.length > 0;
+  const optimizedImages = await Promise.all(images.map((file, index) =>
+    !hasPrimaryImage && index === 0 ? optimizeImageFile(file) : Promise.resolve(file)
+  ));
   selectedPropertyImages = selectedPropertyImages.concat(optimizedImages).slice(0, 5);
   showImageError('');
   syncImageInputFiles();

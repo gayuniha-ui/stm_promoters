@@ -25,6 +25,7 @@
             <dt>Land area</dt><dd>@Model.LandArea @Model.LandAreaUnit</dd><dt>Built-up area</dt><dd>@Model.BuiltupArea @Model.BuiltupAreaUnit</dd>
             <dt>Approval</dt><dd>@(Model.Approval ?? "—")</dd><dt>Amenities</dt><dd>@(Model.Amenities ?? "—")</dd>
             <dt>Views</dt><dd>@Model.ViewCount</dd><dt>Submitted</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</dd>
+            <dt>Assigned agent</dt><dd>@(Model.AssignedAgent?.Name ?? "STM Promoters")</dd>
         </dl>
         <h3>Description</h3><p class="description-text">@Model.Description</p>
     </section>

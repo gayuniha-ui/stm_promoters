@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using STMPromoters.Web.Data;
 using STMPromoters.Web.Models;
+using STMPromoters.Web.Utilities;
 
 namespace STMPromoters.Web.Controllers;
 
@@ -18,11 +19,13 @@ public class AdminController : Controller
     private static readonly string[] ValidStatuses = ["Pending", "Approved", "Sold"];
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<AdminAccount> _passwordHasher;
+    private readonly IConfiguration _configuration;
 
-    public AdminController(AppDbContext db, IPasswordHasher<AdminAccount> passwordHasher)
+    public AdminController(AppDbContext db, IPasswordHasher<AdminAccount> passwordHasher, IConfiguration configuration)
     {
         _db = db;
         _passwordHasher = passwordHasher;
+        _configuration = configuration;
     }
 
     [AllowAnonymous]
@@ -118,7 +121,7 @@ public class AdminController : Controller
         return View(model);
     }
 
-    public async Task<IActionResult> Submissions(string? status = null, string? search = null)
+    public async Task<IActionResult> Submissions(string? status = null, string? search = null, int page = 1)
     {
         var query = _db.PostAdSubmissions.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(status) && ValidStatuses.Contains(status, StringComparer.OrdinalIgnoreCase))
@@ -135,35 +138,34 @@ public class AdminController : Controller
 
         ViewBag.Status = status;
         ViewBag.Search = search;
-        return View(await query.OrderByDescending(x => x.CreatedAt).ToListAsync());
+        page = Math.Max(page, 1);
+        var pageSize = Math.Clamp(_configuration.GetValue<int>("Database:AdminPageSize"), 1, 100);
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Min(page, totalPages);
+        ViewBag.TotalSubmissions = total;
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+        return View(await query.OrderByDescending(x => x.CreatedAt)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync());
     }
 
     public async Task<IActionResult> Review(Guid id)
     {
-        var submission = await _db.PostAdSubmissions.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        var submission = await _db.PostAdSubmissions.AsNoTracking()
+            .Include(x => x.AssignedAgent)
+            .FirstOrDefaultAsync(x => x.Id == id);
         return submission is null ? NotFound() : View(submission);
     }
 
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id)
     {
+        await LoadAgentOptionsAsync();
         var x = await _db.PostAdSubmissions.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
         if (x is null) return NotFound();
 
-        return View(new AdminEditPropertyViewModel
-        {
-            Id = x.Id, Name = x.Name, Phone = x.Phone, Email = x.Email, OwnerType = x.OwnerType,
-            AdType = x.AdType, PropertyType = x.PropertyType, Title = x.Title, Price = x.Price,
-            Location = x.Location, Address = x.Address, LandArea = x.LandArea, LandAreaUnit = x.LandAreaUnit,
-            BuiltupArea = x.BuiltupArea, BuiltupAreaUnit = x.BuiltupAreaUnit, Bedrooms = x.Bedrooms,
-            Bathrooms = x.Bathrooms, Facing = x.Facing, PropertyAge = x.PropertyAge, RoadWidth = x.RoadWidth,
-            Availability = x.Availability, Deposit = x.Deposit, RentalPreference = x.RentalPreference,
-            WaterSource = x.WaterSource, CropSoil = x.CropSoil, SuitableFor = x.SuitableFor,
-            CommercialFacilities = x.CommercialFacilities, Approval = x.Approval, Utilities = x.Utilities,
-            AmenitiesText = x.Amenities ?? string.Empty, YoutubeUrl = x.YoutubeUrl, InstagramUrl = x.InstagramUrl,
-            HomeTour = x.HomeTour, HomeTourNotes = x.HomeTourNotes, Description = x.Description, Consent = x.Consent,
-            ImagesCount = x.ImagesCount
-        });
+        return View(ToEditModel(x));
     }
 
     [HttpPost]
@@ -171,7 +173,19 @@ public class AdminController : Controller
     public async Task<IActionResult> Edit(Guid id, AdminEditPropertyViewModel model)
     {
         if (id != model.Id) return BadRequest();
-        if (!ModelState.IsValid) return View(model);
+        ClearAdminOnlyIgnoredModelState();
+        if (!ModelState.IsValid)
+        {
+            ModelState.AddModelError(string.Empty, "The record was not saved because some fields need attention. Please review the messages below.");
+            return await EditViewWithCurrentImagesAsync(id, model);
+        }
+
+        if (model.AssignedAgentId.HasValue &&
+            !await _db.AgentRegistrations.AnyAsync(x => x.Id == model.AssignedAgentId.Value))
+        {
+            ModelState.AddModelError(nameof(model.AssignedAgentId), "Select a valid registered agent.");
+            return await EditViewWithCurrentImagesAsync(id, model);
+        }
 
         var x = await _db.PostAdSubmissions.FindAsync(id);
         if (x is null) return NotFound();
@@ -184,6 +198,8 @@ public class AdminController : Controller
         x.PropertyType = model.PropertyType.Trim();
         x.Title = model.Title.Trim();
         x.Price = model.Price.Trim();
+        x.PriceAmount = PriceParser.Parse(model.Price);
+        x.AssignedAgentId = model.AssignedAgentId;
         x.Location = model.Location.Trim();
         x.Address = Clean(model.Address);
         x.LandArea = model.LandArea;
@@ -211,9 +227,31 @@ public class AdminController : Controller
         x.HomeTourNotes = Clean(model.HomeTourNotes);
         x.Description = model.Description.Trim();
 
-        await AddUploadedImagesAsync(x);
-        await _db.SaveChangesAsync();
-        TempData["Message"] = "Property record updated successfully.";
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            ModelState.AddModelError(string.Empty, "The property record could not be saved. Please check the details and try again.");
+            return await EditViewWithCurrentImagesAsync(id, model);
+        }
+
+        try
+        {
+            await AddUploadedImagesAsync(x);
+            await _db.SaveChangesAsync();
+            TempData["Message"] = "Property record updated successfully.";
+        }
+        catch (InvalidDataException ex)
+        {
+            TempData["Message"] = $"Property record updated, but images were not uploaded: {ex.Message}";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Message"] = "Property record updated, but images could not be saved. Please try uploading the images again.";
+        }
+
         return RedirectToAction(nameof(Review), new { id });
     }
 
@@ -298,42 +336,62 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Submissions));
     }
 
-    public async Task<FileResult> ExportReport()
+    public async Task<IActionResult> ExportReport()
     {
-        var rows = await _db.PostAdSubmissions.AsNoTracking().OrderByDescending(x => x.CreatedAt).ToListAsync();
-        var csv = new StringBuilder("Id,Title,Owner,Phone,Location,Type,Status,Views,Submitted,Approved,Sold\r\n");
-        foreach (var x in rows)
+        Response.ContentType = "text/csv; charset=utf-8";
+        Response.Headers.ContentDisposition = $"attachment; filename=stm-property-report-{DateTime.UtcNow:yyyyMMdd}.csv";
+
+        await using var writer = new StreamWriter(
+            Response.Body,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: true),
+            bufferSize: 16 * 1024,
+            leaveOpen: true);
+        await writer.WriteLineAsync("Id,Title,Owner,Phone,Location,Type,Status,Views,Submitted,Approved,Sold");
+
+        var rows = _db.PostAdSubmissions.AsNoTracking()
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => new
+            {
+                x.Id, x.Title, x.Name, x.Phone, x.Location, x.AdType, x.Status,
+                x.ViewCount, x.CreatedAt, x.ApprovedAt, x.SoldAt
+            })
+            .AsAsyncEnumerable();
+
+        await foreach (var x in rows.WithCancellation(HttpContext.RequestAborted))
         {
-            csv.AppendLine(string.Join(',',
+            await writer.WriteLineAsync(string.Join(',',
                 Csv(x.Id.ToString()), Csv(x.Title), Csv(x.Name), Csv(x.Phone), Csv(x.Location), Csv(x.AdType),
                 Csv(x.Status), x.ViewCount.ToString(CultureInfo.InvariantCulture), Csv(x.CreatedAt.ToString("O")),
                 Csv(x.ApprovedAt?.ToString("O")), Csv(x.SoldAt?.ToString("O"))));
         }
 
-        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
-            "text/csv", $"stm-property-report-{DateTime.UtcNow:yyyyMMdd}.csv");
+        await writer.FlushAsync(HttpContext.RequestAborted);
+        return new EmptyResult();
     }
 
     private async Task AddUploadedImagesAsync(PostAdSubmission submission)
     {
+        var maxImages = Math.Clamp(_configuration.GetValue<int>("Database:MaxImagesPerProperty"), 1, 10);
+        var maxImageBytes = _configuration.GetValue<long>("Database:MaxImageBytes");
+        var allowedImageTypes = _configuration.GetSection("Database:AllowedImageContentTypes").Get<string[]>()
+            ?.ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
         var files = Request.Form.Files
             .Where(x => x.Name == "images" && x.Length > 0)
-            .Take(Math.Max(0, 5 - submission.ImagesCount))
+            .Take(Math.Max(0, maxImages - submission.ImagesCount))
             .ToList();
         if (files.Count == 0) return;
 
         short nextIndex = (short)submission.ImagesCount;
         foreach (var file in files)
         {
-            using var ms = new MemoryStream();
-            await file.CopyToAsync(ms);
+            ImageUploadReader.Validate(file, maxImageBytes, allowedImageTypes);
             _db.PostAdImages.Add(new PostAdImage
             {
                 PostAdSubmissionId = submission.Id,
                 ImageIndex = nextIndex++,
                 FileName = Path.GetFileName(file.FileName),
                 ContentType = file.ContentType,
-                Data = ms.ToArray()
+                Data = await ImageUploadReader.ReadAsync(file, HttpContext.RequestAborted)
             });
         }
 
@@ -357,4 +415,71 @@ public class AdminController : Controller
 
     private static string Csv(string? value) => $"\"{(value ?? string.Empty).Replace("\"", "\"\"")}\"";
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private void ClearAdminOnlyIgnoredModelState()
+    {
+        ModelState.Remove(nameof(AdminEditPropertyViewModel.Amenities));
+        ModelState.Remove(nameof(AdminEditPropertyViewModel.Consent));
+        ModelState.Remove(nameof(AdminEditPropertyViewModel.ImagesCount));
+    }
+
+    private async Task<IActionResult> EditViewWithCurrentImagesAsync(Guid id, AdminEditPropertyViewModel model)
+    {
+        await LoadAgentOptionsAsync();
+        model.ImagesCount = await _db.PostAdSubmissions.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => x.ImagesCount)
+            .FirstOrDefaultAsync();
+        return View(model);
+    }
+
+    private static AdminEditPropertyViewModel ToEditModel(PostAdSubmission x) => new()
+    {
+        Id = x.Id,
+        Name = x.Name,
+        Phone = x.Phone,
+        Email = x.Email,
+        OwnerType = x.OwnerType,
+        AdType = x.AdType,
+        PropertyType = x.PropertyType,
+        Title = x.Title,
+        Price = x.Price,
+        Location = x.Location,
+        Address = x.Address,
+        LandArea = x.LandArea,
+        LandAreaUnit = x.LandAreaUnit,
+        BuiltupArea = x.BuiltupArea,
+        BuiltupAreaUnit = x.BuiltupAreaUnit,
+        Bedrooms = x.Bedrooms,
+        Bathrooms = x.Bathrooms,
+        Facing = x.Facing,
+        PropertyAge = x.PropertyAge,
+        RoadWidth = x.RoadWidth,
+        Availability = x.Availability,
+        Deposit = x.Deposit,
+        RentalPreference = x.RentalPreference,
+        WaterSource = x.WaterSource,
+        CropSoil = x.CropSoil,
+        SuitableFor = x.SuitableFor,
+        CommercialFacilities = x.CommercialFacilities,
+        Approval = x.Approval,
+        Utilities = x.Utilities,
+        AmenitiesText = x.Amenities ?? string.Empty,
+        YoutubeUrl = x.YoutubeUrl,
+        InstagramUrl = x.InstagramUrl,
+        HomeTour = x.HomeTour,
+        HomeTourNotes = x.HomeTourNotes,
+        Description = x.Description,
+        Consent = x.Consent,
+        ImagesCount = x.ImagesCount,
+        AssignedAgentId = x.AssignedAgentId
+    };
+
+    private async Task LoadAgentOptionsAsync()
+    {
+        ViewBag.Agents = await _db.AgentRegistrations.AsNoTracking()
+            .OrderBy(x => x.Name)
+            .ThenBy(x => x.AgencyName)
+            .ToListAsync();
+    }
 }

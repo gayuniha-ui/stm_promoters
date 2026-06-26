@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<PostAdSubmission> PostAdSubmissions => Set<PostAdSubmission>();
     public DbSet<PostAdImage> PostAdImages => Set<PostAdImage>();
     public DbSet<AdminAccount> AdminAccounts => Set<AdminAccount>();
+    public DbSet<AgentRegistration> AgentRegistrations => Set<AgentRegistration>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,6 +27,7 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.Status);
             entity.Property(e => e.LandArea).HasPrecision(18, 2);
             entity.Property(e => e.BuiltupArea).HasPrecision(18, 2);
+            entity.Property(e => e.PriceAmount).HasPrecision(18, 2);
             entity.Property(e => e.Name).HasMaxLength(150);
             entity.Property(e => e.Phone).HasMaxLength(30);
             entity.Property(e => e.Email).HasMaxLength(250);
@@ -34,6 +36,11 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Location).HasMaxLength(250);
             entity.Property(e => e.Description).HasMaxLength(4000);
             entity.Property(e => e.Amenities).HasMaxLength(1000);
+            entity.HasIndex(e => e.AssignedAgentId);
+            entity.HasOne(e => e.AssignedAgent)
+                .WithMany(e => e.AssignedProperties)
+                .HasForeignKey(e => e.AssignedAgentId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         // Configure PostAdImage mapping
@@ -54,6 +61,14 @@ public class AppDbContext : DbContext
             entity.HasKey(e => e.Username);
             entity.Property(e => e.Username).HasMaxLength(100);
             entity.Property(e => e.PasswordHash).IsRequired();
+        });
+
+        modelBuilder.Entity<AgentRegistration>(entity =>
+        {
+            entity.ToTable("agentregistrations");
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.CreatedAt);
+            entity.HasIndex(e => e.Status);
         });
 
         // Normalize all column names to lowercase to match existing PostgreSQL tables

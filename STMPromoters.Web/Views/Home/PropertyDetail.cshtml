@@ -1,6 +1,78 @@
 @model PostAdSubmission
 @{
-    ViewData["Title"] = "Property Detail";
+    var requestBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var configuration = Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration;
+    var configuredSiteUrl = configuration?["Seo:SiteUrl"]?.TrimEnd('/');
+    var siteUrl = string.IsNullOrWhiteSpace(configuredSiteUrl) ? requestBaseUrl : configuredSiteUrl;
+    var detailPath = Url.Action("PropertyDetail", "Home", new { id = Model.Id }) ?? $"/Home/PropertyDetail/{Model.Id}";
+    var propertyUrlAbsolute = $"{siteUrl}{detailPath}";
+    var propertyImageUrls = Enumerable.Range(0, Math.Min(Model.ImagesCount, 5))
+        .Select(index => $"{siteUrl}{Url.Action("PropertyImage", "Home", new { propertyId = Model.Id, index })}")
+        .ToArray();
+    var seoDescription = $"{Model.PropertyType} for {Model.AdType.ToLowerInvariant()} in {Model.Location}, Coimbatore. Price: {Model.Price}. Contact STM Promoters for details, site visits, and verification.";
+    ViewData["Title"] = $"{Model.Title} in {Model.Location}";
+    ViewData["MetaDescription"] = seoDescription.Length > 155 ? $"{seoDescription[..152]}..." : seoDescription;
+    ViewData["CanonicalUrl"] = propertyUrlAbsolute;
+    ViewData["OgType"] = "product";
+    if (propertyImageUrls.Length > 0)
+    {
+        ViewData["OgImage"] = propertyImageUrls[0];
+    }
+    var propertyUrl = Url.Action("PropertyDetail", "Home", new { id = Model.Id }, Context.Request.Scheme) ?? string.Empty;
+    var whatsappText = Uri.EscapeDataString($"{Model.Title}\nPrice: {Model.Price}\nLocation: {Model.Location}\n{propertyUrl}");
+    var youtubeEmbedUrl = ViewBag.YouTubeEmbedUrl as string;
+    var galleryItemCount = Model.ImagesCount + (string.IsNullOrWhiteSpace(youtubeEmbedUrl) ? 0 : 1);
+}
+
+@section Seo {
+    <script type="application/ld+json">
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@graph"] = new object[]
+        {
+            new Dictionary<string, object?>
+            {
+                ["@type"] = "BreadcrumbList",
+                ["itemListElement"] = new object[]
+                {
+                    new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 1, ["name"] = "Home", ["item"] = $"{siteUrl}/" },
+                    new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 2, ["name"] = "Property Listings", ["item"] = $"{siteUrl}{Url.Action("PropertyList", "Home")}" },
+                    new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 3, ["name"] = Model.Title, ["item"] = propertyUrlAbsolute }
+                }
+            },
+            new Dictionary<string, object?>
+            {
+                ["@type"] = "Product",
+                ["name"] = Model.Title,
+                ["description"] = Model.Description,
+                ["category"] = Model.PropertyType,
+                ["image"] = propertyImageUrls,
+                ["url"] = propertyUrlAbsolute,
+                ["brand"] = new Dictionary<string, object?> { ["@type"] = "Brand", ["name"] = "STM Promoters" },
+                ["offers"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "Offer",
+                    ["url"] = propertyUrlAbsolute,
+                    ["priceCurrency"] = "INR",
+                    ["price"] = Model.PriceAmount,
+                    ["availability"] = "https://schema.org/InStock",
+                    ["itemCondition"] = "https://schema.org/NewCondition",
+                    ["seller"] = new Dictionary<string, object?> { ["@type"] = "RealEstateAgent", ["name"] = "STM Promoters", ["telephone"] = "+91 9442868876" }
+                },
+                ["additionalProperty"] = new object[]
+                {
+                    new Dictionary<string, object?> { ["@type"] = "PropertyValue", ["name"] = "Location", ["value"] = Model.Location },
+                    new Dictionary<string, object?> { ["@type"] = "PropertyValue", ["name"] = "Transaction", ["value"] = Model.AdType },
+                    new Dictionary<string, object?> { ["@type"] = "PropertyValue", ["name"] = "Facing", ["value"] = Model.Facing },
+                    new Dictionary<string, object?> { ["@type"] = "PropertyValue", ["name"] = "Approval", ["value"] = Model.Approval },
+                    new Dictionary<string, object?> { ["@type"] = "PropertyValue", ["name"] = "Land area", ["value"] = Model.LandArea is null ? null : $"{Model.LandArea} {Model.LandAreaUnit}" },
+                    new Dictionary<string, object?> { ["@type"] = "PropertyValue", ["name"] = "Built-up area", ["value"] = Model.BuiltupArea is null ? null : $"{Model.BuiltupArea} {Model.BuiltupAreaUnit}" }
+                }
+            }
+        }
+    }))
+    </script>
 }
 
 <div class="topbar">
@@ -16,28 +88,59 @@
         <nav class="nav" id="nav">
             <ul class="nav-links">
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
-                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </nav>
-        <a asp-controller="Home" asp-action="Contact" class="btn-enquiry">Enquiry Now</a>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
     </div>
 </header>
 
 <section class="detail-section">
     <div class="container">
-        <a asp-controller="Home" asp-action="PropertyList" style="display:inline-flex;align-items:center;gap:6px;color:var(--primary);font-size:0.9rem;margin-bottom:24px;"><i class="fas fa-arrow-left"></i> Back to Listings</a>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <a asp-controller="Home" asp-action="PropertyList">Property Listings</a>
+            <span aria-hidden="true">/</span>
+            <span>@Model.Title</span>
+        </nav>
         <div class="detail-layout">
             <div class="property-detail-server">
-                @if (Model.ImagesCount > 0)
+                @if (galleryItemCount > 0)
                 {
-                    <div class="detail-image-grid">
+                    <div class="property-gallery" data-property-gallery>
+                        <div class="property-gallery-stage">
+                            @if (!string.IsNullOrWhiteSpace(youtubeEmbedUrl))
+                            {
+                                <button type="button" class="property-video-facade" data-video-facade aria-label="Play home tour video"><i class="fab fa-youtube"></i><span>Play Home Tour</span></button>
+                                <iframe class="property-gallery-video is-hidden" data-src="@youtubeEmbedUrl" title="Home tour for @Model.Title" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen data-gallery-video></iframe>
+                            }
+                            <img class="property-gallery-main @(!string.IsNullOrWhiteSpace(youtubeEmbedUrl) ? "is-hidden" : null)" src="@(Model.ImagesCount > 0 && string.IsNullOrWhiteSpace(youtubeEmbedUrl) ? Url.Action("PropertyImage", new { propertyId = Model.Id, index = 0 }) : null)" alt="@Model.Title - image 1" width="960" height="640" decoding="async" data-gallery-main />
+                            @if (galleryItemCount > 1)
+                            {
+                                <button class="gallery-arrow gallery-prev" type="button" data-gallery-prev aria-label="Previous image"><i class="fas fa-chevron-left"></i></button>
+                                <button class="gallery-arrow gallery-next" type="button" data-gallery-next aria-label="Next image"><i class="fas fa-chevron-right"></i></button>
+                            }
+                            <span class="gallery-counter" data-gallery-counter>1 / @galleryItemCount</span>
+                        </div>
+                        <div class="property-gallery-thumbnails" aria-label="Property images">
+                        @if (!string.IsNullOrWhiteSpace(youtubeEmbedUrl))
+                        {
+                            <button type="button" class="gallery-thumbnail gallery-video-thumbnail active" data-gallery-type="video" data-gallery-src="@youtubeEmbedUrl" aria-label="Show home tour video">
+                                <i class="fab fa-youtube"></i><span>Home Tour</span>
+                            </button>
+                        }
                         @for (short i = 0; i < Model.ImagesCount; i++)
                         {
-                            <img src="@Url.Action("PropertyImage", new { propertyId = Model.Id, index = i })" alt="@Model.Title" />
+                            <button type="button" class="gallery-thumbnail @(i == 0 && string.IsNullOrWhiteSpace(youtubeEmbedUrl) ? "active" : null)" data-gallery-type="image" data-gallery-src="@Url.Action("PropertyImage", new { propertyId = Model.Id, index = i })" aria-label="Show image @(i + 1)">
+                                <img src="@Url.Action("PropertyImage", new { propertyId = Model.Id, index = i })" alt="@Model.Title - image @(i + 1)" width="160" height="110" loading="lazy" />
+                            </button>
                         }
+                        </div>
                     </div>
                 }
                 else
@@ -49,25 +152,57 @@
                     <h1>@Model.Title</h1>
                     <p class="detail-location"><i class="fas fa-map-marker-alt"></i> @Model.Location</p>
                     <div class="detail-price">@Model.Price</div>
+                    <a class="btn-whatsapp-share detail-share" href="https://wa.me/?text=@whatsappText" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i> Share on WhatsApp</a>
                     <div class="detail-meta"><i class="fas fa-expand-arrows-alt"></i> @Model.LandArea @Model.LandAreaUnit</div>
                     <hr class="detail-hr" />
                     <h3>Property Overview</h3>
                     <p class="property-description">@Model.Description</p>
-                    @if (!string.IsNullOrWhiteSpace(Model.Amenities)) { <h3>Highlights</h3><p>@Model.Amenities</p> }
+                    @if (!string.IsNullOrWhiteSpace(Model.HomeTourNotes)) { <h3>Home Tour Notes</h3><p class="home-tour-notes">@Model.HomeTourNotes</p> }
+                    @if (!string.IsNullOrWhiteSpace(Model.Amenities)) { <h3>Highlights</h3><p class="property-description">@Model.Amenities</p> }
+                    <h3>Property Details</h3>
                     <dl class="public-detail-list">
+                        <dt>Transaction</dt><dd>@Model.AdType</dd>
                         <dt>Property type</dt><dd>@Model.PropertyType</dd>
+                        <dt>Price</dt><dd>@Model.Price</dd>
+                        <dt>Location</dt><dd>@Model.Location</dd>
+                        @if (!string.IsNullOrWhiteSpace(Model.Address)) { <dt>Address</dt><dd>@Model.Address</dd> }
+                        @if (Model.LandArea.HasValue) { <dt>Land area</dt><dd>@Model.LandArea @Model.LandAreaUnit</dd> }
+                        @if (Model.BuiltupArea.HasValue) { <dt>Built-up area</dt><dd>@Model.BuiltupArea @Model.BuiltupAreaUnit</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.Bedrooms)) { <dt>Bedrooms</dt><dd>@Model.Bedrooms</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.Bathrooms)) { <dt>Bathrooms</dt><dd>@Model.Bathrooms</dd> }
                         <dt>Facing</dt><dd>@Model.Facing</dd>
-                        <dt>Approval</dt><dd>@(Model.Approval ?? "Not specified")</dd>
-                        <dt>Availability</dt><dd>@(Model.Availability ?? "Contact owner")</dd>
+                        @if (!string.IsNullOrWhiteSpace(Model.PropertyAge)) { <dt>Property age</dt><dd>@Model.PropertyAge</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.RoadWidth)) { <dt>Road width</dt><dd>@Model.RoadWidth</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.Approval)) { <dt>Approval</dt><dd>@Model.Approval</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.Availability)) { <dt>Availability</dt><dd>@Model.Availability</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.Deposit)) { <dt>Deposit</dt><dd>@Model.Deposit</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.RentalPreference)) { <dt>Rental preference</dt><dd>@Model.RentalPreference</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.WaterSource)) { <dt>Water source</dt><dd>@Model.WaterSource</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.CropSoil)) { <dt>Crop / soil</dt><dd>@Model.CropSoil</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.SuitableFor)) { <dt>Suitable for</dt><dd>@Model.SuitableFor</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.CommercialFacilities)) { <dt>Commercial facilities</dt><dd>@Model.CommercialFacilities</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.Utilities)) { <dt>Utilities</dt><dd>@Model.Utilities</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.HomeTour)) { <dt>Home tour</dt><dd>@Model.HomeTour</dd> }
+                        @if (!string.IsNullOrWhiteSpace(Model.InstagramUrl)) { <dt>Instagram</dt><dd><a href="@Model.InstagramUrl" target="_blank" rel="noopener noreferrer">View property post <i class="fas fa-external-link-alt"></i></a></dd> }
                     </dl>
                 </div>
             </div>
             <div class="detail-sidebar">
                 <h3>Property Contact</h3>
                 <div class="stm-public-contact">
-                    <strong>STM Promoters</strong>
-                    <a href="tel:+919442868876"><i class="fas fa-phone"></i> 9442868876</a>
-                    <a href="mailto:stmpromoters@gmail.com"><i class="fas fa-envelope"></i> stmpromoters@gmail.com</a>
+                    @if (Model.AssignedAgent is not null)
+                    {
+                        <strong>@Model.AssignedAgent.Name</strong>
+                        <span>@(Model.AssignedAgent.AgencyName ?? Model.AssignedAgent.AgentType)</span>
+                        <a href="tel:@Model.AssignedAgent.Phone"><i class="fas fa-phone"></i> @Model.AssignedAgent.Phone</a>
+                        <a href="mailto:@Model.AssignedAgent.Email"><i class="fas fa-envelope"></i> @Model.AssignedAgent.Email</a>
+                    }
+                    else
+                    {
+                        <strong>STM Promoters</strong>
+                        <a href="tel:+919442868876"><i class="fas fa-phone"></i> 9442868876</a>
+                        <a href="mailto:stmpromoters@gmail.com"><i class="fas fa-envelope"></i> stmpromoters@gmail.com</a>
+                    }
                 </div>
                 <hr />
                 <h3>Quick Enquiry</h3>
@@ -95,6 +230,7 @@
             <ul>
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>
@@ -108,3 +244,44 @@
         <p>&copy; Copyright STM Promoters. All Rights Reserved.</p>
     </div>
 </footer>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-property-gallery]').forEach(gallery => {
+            const main = gallery.querySelector('[data-gallery-main]');
+            const video = gallery.querySelector('[data-gallery-video]');
+            const videoFacade = gallery.querySelector('[data-video-facade]');
+            const thumbnails = [...gallery.querySelectorAll('[data-gallery-type]')];
+            const counter = gallery.querySelector('[data-gallery-counter]');
+            let currentIndex = 0;
+
+            const showImage = index => {
+                currentIndex = (index + thumbnails.length) % thumbnails.length;
+                const selected = thumbnails[currentIndex];
+                const isVideo = selected.dataset.galleryType === 'video';
+                video?.classList.add('is-hidden');
+                videoFacade?.classList.toggle('is-hidden', !isVideo);
+                main.classList.toggle('is-hidden', isVideo);
+                if (isVideo) {
+                    if (video?.src) video.removeAttribute('src');
+                } else {
+                    main.src = selected.dataset.gallerySrc;
+                    main.alt = `${@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Title))} - image ${currentIndex + 1}`;
+                }
+                thumbnails.forEach((thumbnail, position) => thumbnail.classList.toggle('active', position === currentIndex));
+                counter.textContent = `${currentIndex + 1} / ${thumbnails.length}`;
+                selected.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            };
+
+            thumbnails.forEach((thumbnail, index) => thumbnail.addEventListener('click', () => showImage(index)));
+            videoFacade?.addEventListener('click', () => {
+                const separator = video.dataset.src.includes('?') ? '&' : '?';
+                video.src = `${video.dataset.src}${separator}autoplay=1`;
+                videoFacade.classList.add('is-hidden');
+                video.classList.remove('is-hidden');
+            });
+            gallery.querySelector('[data-gallery-prev]')?.addEventListener('click', () => showImage(currentIndex - 1));
+            gallery.querySelector('[data-gallery-next]')?.addEventListener('click', () => showImage(currentIndex + 1));
+        });
+    </script>
+}

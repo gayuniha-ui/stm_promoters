@@ -1,6 +1,52 @@
-﻿@{
+@{
     ViewData["Title"] = "Privacy Policy";
+    ViewData["Robots"] = "noindex, follow";
+    ViewData["CanonicalPath"] = Url.Action("Privacy", "Home");
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </nav>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<div class="page-hero">
+    <div class="container">
+        <h1>@ViewData["Title"]</h1>
+        <p>How STM Promoters handles website and enquiry information.</p>
+    </div>
+</div>
+<div class="breadcrumb-band">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Privacy Policy</span>
+        </nav>
+    </div>
+</div>
+
+<section class="section">
+    <div class="container">
+        <p>Use this page to detail your site's privacy policy.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn-primary">Back to Home</a>
+    </div>
+</section>

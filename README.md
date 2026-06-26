@@ -63,6 +63,30 @@ uvicorn main:app --reload --port 8000
 # Swagger docs at http://localhost:8000/docs
 ```
 
+#### Vector semantic property search
+
+The property-list AI search calls FastAPI at `POST /api/semantic/properties`. It uses
+`BAAI/bge-small-en-v1.5` embeddings through FastEmbed and stores vectors in PostgreSQL
+with the `pgvector` extension.
+
+```powershell
+cd backend-python
+pip install -r requirements.txt
+$env:DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+.\start_semantic_api.ps1
+```
+
+Install the PostgreSQL `pgvector` extension on the database server, then run
+`backend-sql/create_pgvector_setup.sql` once with a PostgreSQL role allowed to create
+extensions. The API incrementally refreshes vectors when approved property content
+changes. The embedding model is downloaded and cached on the first semantic request.
+
+For local development or hosting, copy `.env.example` to `.env`, fill real values,
+and keep `.env` out of Git. ASP.NET Core can read values from environment variables
+such as `ConnectionStrings__DefaultConnection`, `AdminPanel__Password`, and
+`SemanticSearch__BaseUrl`. The FastAPI semantic service reads `DATABASE_URL`,
+`SEMANTIC_HOST`, `SEMANTIC_PORT`, `EMBEDDING_MODEL`, and `EMBEDDING_DIMENSIONS`.
+
 ### Option 3: Frontend Only (No backend)
 Just open `frontend/index.html` directly in any browser.
 
@@ -108,9 +132,11 @@ Just open `frontend/index.html` directly in any browser.
 
 ## Deployment
 
-- Deploy Node.js backend to: Render, Railway, Heroku, or VPS
-- Deploy Python backend to: Render, Railway, or alongside Node.js
-- Deploy frontend to: Netlify, Vercel, or serve via Node.js static files
+- Use a VPS for the ASP.NET Core app, FastAPI service, PostgreSQL, and pgvector.
+- Store secrets in environment variables or a server-only `.env` file, not in Git.
+- Keep FastAPI private on `127.0.0.1:8000` when Nginx and ASP.NET run on the same VPS.
+- Run ASP.NET Core and FastAPI as separate services with systemd, Docker Compose, or
+  your hosting provider's process manager.
 
 ---
 

@@ -1,0 +1,134 @@
+@{
+    ViewData["Title"] = "About STM Promoters";
+    ViewData["MetaDescription"] = "Learn about STM Promoters, a trusted Coimbatore real estate team helping customers buy, sell, rent, and list land, homes, and commercial properties.";
+    ViewData["CanonicalPath"] = Url.Action("About", "Home");
+}
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About" class="active">About Us</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </nav>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<div class="page-hero">
+    <div class="container">
+        <h1>About Us</h1>
+        <p>Trusted property guidance for buyers, sellers, renters, and agents in Coimbatore.</p>
+    </div>
+</div>
+<div class="breadcrumb-band">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>About Us</span>
+        </nav>
+    </div>
+</div>
+
+<section class="section services-section">
+    <div class="container services-layout">
+        <div class="services-text">
+            <span class="section-tag">What We Do</span>
+            <h2>Services We Offer</h2>
+            <p>We truly care about our users and our product. We are a platform that helps people buy, sell, and rent land and homes in Coimbatore.</p>
+            <p>Whether you're looking to buy a new home, sell your current property, or find a place to rent, we have you covered.</p>
+            <div class="stats-row">
+                <div class="stat-box"><span class="big-num">30</span><span>Years Experience</span></div>
+                <div class="stat-box"><span class="big-num">1284</span><span>Property Bought</span></div>
+                <div class="stat-box"><span class="big-num">2354</span><span>Property Sold</span></div>
+            </div>
+        </div>
+        <div class="services-img">
+            <div class="img-placeholder"><i class="fas fa-city"></i><span>Coimbatore Properties</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="section why-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Our Values</span>
+            <h2>Plenty of Reasons to Choose Us</h2>
+            <p>Our agency has many specialized areas, but our CUSTOMERS are our real specialty.</p>
+        </div>
+        <div class="reasons-grid">
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-eye"></i></div><h4>Transparency</h4><p>We offer our services in an open way without anything to hide.</p></div>
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-lightbulb"></i></div><h4>Clarity</h4><p>We exhibit clarity of thought in providing valuable advice.</p></div>
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-bolt"></i></div><h4>Efficiency</h4><p>We're profound at making the best use of time and resources.</p></div>
+            <div class="reason-card"><div class="reason-icon"><i class="fas fa-shield-alt"></i></div><h4>Accountability</h4><p>We take complete responsibility for our work. Because we know what we do.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section testimonials-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-tag">Client Stories</span>
+            <h2>What Our Clients Say</h2>
+        </div>
+        <div class="testimonials-grid">
+            <div class="testimonial-card">
+                <div class="quote-icon">"</div>
+                <p>I bought a villa in Saravanampatti from STM Promoters. Loved their professionalism and the team. The villa was as expected and the team delivered what they said.</p>
+                <div class="client-info"><div class="client-avatar">R</div><div><strong>Rajesh</strong><span>Saravanampatti</span></div></div>
+            </div>
+            <div class="testimonial-card">
+                <div class="quote-icon">"</div>
+                <p>We got our dream home at Ganapathy. I did a lot of research and STM Promoters was with us throughout from step one. They are always ready to hear customer's needs.</p>
+                <div class="client-info"><div class="client-avatar">T</div><div><strong>Thangavel</strong><span>Ganapathy</span></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer" id="contact">
+    <div class="container footer-grid">
+        <div class="footer-about">
+            <div class="footer-logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></div>
+            <p>STM Promoters helped thousands of clients to find the right property for their needs. We are helping people to buy and sell land, home in Coimbatore.</p>
+            <div class="social-links">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-whatsapp"></i></a>
+            </div>
+        </div>
+        <div class="footer-links">
+            <h4>Quick Links</h4>
+            <ul>
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
+                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </div>
+        <div class="footer-contact">
+            <h4>Contact Details</h4>
+            <p><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035.</p>
+            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>&copy; Copyright STM Promoters. All Rights Reserved. Crafted with &#10084; by <a href="#">BMO SOFTWARE</a></p>
+    </div>
+</footer>

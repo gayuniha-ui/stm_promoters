@@ -1,0 +1,27 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] ??= "Server Error";
+    ViewData["Robots"] ??= "noindex, nofollow";
+    ViewData["CanonicalPath"] = "/";
+}
+
+<section class="seo-error-page">
+    <div class="container seo-error-inner">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Server Error</span>
+        </nav>
+        <p class="section-tag">500</p>
+        <h1>Something Went Wrong</h1>
+        <p>We could not process this request right now. Please try again or contact STM Promoters for property support.</p>
+        <div class="seo-error-actions">
+            <a asp-controller="Home" asp-action="Contact" class="btn-primary">Contact STM Promoters</a>
+            <a asp-controller="Home" asp-action="PropertyList" class="btn-clear-filters">Browse Properties</a>
+        </div>
+        @if (Model?.ShowRequestId == true)
+        {
+            <p class="request-id">Request ID: <code>@Model.RequestId</code></p>
+        }
+    </div>
+</section>

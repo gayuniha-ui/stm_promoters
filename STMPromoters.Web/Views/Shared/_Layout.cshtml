@@ -1,19 +1,174 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+    @{
+        var siteName = "STM Promoters";
+        var request = Context.Request;
+        var requestBaseUrl = $"{request.Scheme}://{request.Host}";
+        var configuration = Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration;
+        var configuredSiteUrl = configuration?["Seo:SiteUrl"]?.TrimEnd('/');
+        var siteUrl = string.IsNullOrWhiteSpace(configuredSiteUrl) ? requestBaseUrl : configuredSiteUrl;
+        var rawTitle = Convert.ToString(ViewData["Title"]);
+        var pageTitle = string.IsNullOrWhiteSpace(rawTitle) || string.Equals(rawTitle, "Home", StringComparison.OrdinalIgnoreCase)
+            ? "STM Promoters | Real Estate in Coimbatore"
+            : $"{rawTitle} | {siteName}";
+        var metaDescription = Convert.ToString(ViewData["MetaDescription"]);
+        if (string.IsNullOrWhiteSpace(metaDescription))
+        {
+            metaDescription = "STM Promoters helps buyers, sellers, renters, owners, and agents find verified land, homes, villas, apartments, and commercial properties in Coimbatore.";
+        }
+        var canonicalPath = Convert.ToString(ViewData["CanonicalPath"]);
+        var canonicalUrl = Convert.ToString(ViewData["CanonicalUrl"]);
+        if (string.IsNullOrWhiteSpace(canonicalUrl))
+        {
+            canonicalUrl = string.IsNullOrWhiteSpace(canonicalPath)
+                ? $"{siteUrl}{request.Path}"
+                : $"{siteUrl}{canonicalPath}";
+        }
+        var ogImage = Convert.ToString(ViewData["OgImage"]);
+        if (string.IsNullOrWhiteSpace(ogImage))
+        {
+            ogImage = $"{siteUrl}/favicon.ico";
+        }
+        else if (ogImage.StartsWith("/", StringComparison.Ordinal))
+        {
+            ogImage = $"{siteUrl}{ogImage}";
+        }
+        var robots = Convert.ToString(ViewData["Robots"]);
+        if (string.IsNullOrWhiteSpace(robots))
+        {
+            robots = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1";
+        }
+        var pageType = Convert.ToString(ViewData["OgType"]);
+        if (string.IsNullOrWhiteSpace(pageType))
+        {
+            pageType = "website";
+        }
+        var metaKeywords = Convert.ToString(ViewData["MetaKeywords"]);
+        if (string.IsNullOrWhiteSpace(metaKeywords))
+        {
+            metaKeywords = "plots for sale in Coimbatore, DTCP approved plots, RERA approved plots, residential plots, villas, investment property, STM Promoters";
+        }
+        var previousPageUrl = Convert.ToString(ViewData["PreviousPageUrl"]);
+        var nextPageUrl = Convert.ToString(ViewData["NextPageUrl"]);
+        var ga4Id = configuration?["Analytics:GA4MeasurementId"];
+        var gtmId = configuration?["Analytics:GoogleTagManagerId"];
+    }
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - STM Promoters</title>
+    <title>@pageTitle</title>
+    <meta name="description" content="@metaDescription" />
+    <meta name="keywords" content="@metaKeywords" />
+    <meta name="robots" content="@robots" />
+    <link rel="canonical" href="@canonicalUrl" />
+    <link rel="alternate" hreflang="en-IN" href="@canonicalUrl" />
+    <link rel="alternate" hreflang="x-default" href="@canonicalUrl" />
+    @if (!string.IsNullOrWhiteSpace(previousPageUrl))
+    {
+        <link rel="prev" href="@previousPageUrl" />
+    }
+    @if (!string.IsNullOrWhiteSpace(nextPageUrl))
+    {
+        <link rel="next" href="@nextPageUrl" />
+    }
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="@($"{siteUrl}/sitemap.xml")" />
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="~/favicon.ico" />
+    <meta property="og:site_name" content="@siteName" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@metaDescription" />
+    <meta property="og:type" content="@pageType" />
+    <meta property="og:url" content="@canonicalUrl" />
+    <meta property="og:image" content="@ogImage" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@pageTitle" />
+    <meta name="twitter:description" content="@metaDescription" />
+    <meta name="twitter:image" content="@ogImage" />
+    <meta name="geo.region" content="IN-TN" />
+    <meta name="geo.placename" content="Coimbatore" />
+    <meta name="theme-color" content="#8f6b2f" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/responsive.css" asp-append-version="true" />
+    @if (!string.IsNullOrWhiteSpace(gtmId))
+    {
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        </script>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=@gtmId"></script>
+    }
+    @if (!string.IsNullOrWhiteSpace(ga4Id))
+    {
+        <script async src="https://www.googletagmanager.com/gtag/js?id=@ga4Id"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '@ga4Id');
+        </script>
+    }
+    <script type="application/ld+json">
+    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@graph"] = new object[]
+        {
+            new Dictionary<string, object?>
+            {
+                ["@type"] = "RealEstateAgent",
+                ["@id"] = $"{siteUrl}/#business",
+                ["name"] = "STM Promoters",
+                ["url"] = siteUrl,
+                ["telephone"] = "+91 9442868876",
+                ["email"] = "stmpromoters@gmail.com",
+                ["address"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "PostalAddress",
+                    ["streetAddress"] = "Elango Street, Saravanampatti",
+                    ["addressLocality"] = "Coimbatore",
+                    ["addressRegion"] = "Tamil Nadu",
+                    ["postalCode"] = "641035",
+                    ["addressCountry"] = "IN"
+                },
+                ["areaServed"] = new[] { "Coimbatore", "Saravanampatti", "Ganapathy", "Peelamedu", "Vadavalli", "Singanallur" },
+                ["priceRange"] = "Rs"
+            },
+            new Dictionary<string, object?>
+            {
+                ["@type"] = "WebSite",
+                ["@id"] = $"{siteUrl}/#website",
+                ["url"] = siteUrl,
+                ["name"] = "STM Promoters",
+                ["publisher"] = new Dictionary<string, object?> { ["@id"] = $"{siteUrl}/#business" },
+                ["potentialAction"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "SearchAction",
+                    ["target"] = $"{siteUrl}/Home/PropertyList?aiQuery={{search_term_string}}",
+                    ["query-input"] = "required name=search_term_string"
+                }
+            }
+        }
+    }))
+    </script>
+    @await RenderSectionAsync("Seo", required: false)
 </head>
 <body>
+    @{
+        var bodyConfiguration = Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration;
+        var bodyGtmId = bodyConfiguration?["Analytics:GoogleTagManagerId"];
+    }
+    @if (!string.IsNullOrWhiteSpace(bodyGtmId))
+    {
+        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=@bodyGtmId" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+    }
     @RenderBody()
 
+    <script src="~/js/image-fit.js" asp-append-version="true"></script>
     <script src="~/js/main.js" asp-append-version="true"></script>
     <script src="~/js/chatbot.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

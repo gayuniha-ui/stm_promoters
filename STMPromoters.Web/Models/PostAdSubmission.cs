@@ -32,6 +32,12 @@ public class PostAdSubmission
     [Required, StringLength(100)]
     public string Price { get; set; } = string.Empty;
 
+    public decimal? PriceAmount { get; set; }
+
+    public Guid? AssignedAgentId { get; set; }
+
+    public AgentRegistration? AssignedAgent { get; set; }
+
     [Required, StringLength(250)]
     public string Location { get; set; } = string.Empty;
 

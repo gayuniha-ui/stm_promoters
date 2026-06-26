@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
+from semantic_search import router as semantic_search_router
 
 app = FastAPI(title="STM Promoters API", version="1.0.0", description="Real estate platform API")
 
@@ -17,6 +18,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(semantic_search_router)
 
 # ===== MODELS =====
 class ContactForm(BaseModel):

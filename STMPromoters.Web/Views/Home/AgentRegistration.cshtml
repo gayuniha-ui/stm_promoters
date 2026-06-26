@@ -1,0 +1,177 @@
+@model AgentRegistration
+@{
+    ViewData["Title"] = "Free Real Estate Agent Registration";
+    ViewData["MetaDescription"] = "Register as a real estate agent with STM Promoters to connect with Coimbatore property buyers, sellers, owners, and verified listings.";
+    ViewData["CanonicalPath"] = Url.Action("AgentRegistration", "Home");
+}
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-action="Index">Home</a></li>
+                <li><a asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-action="AgentRegistration" class="active nav-highlight">Free Agent Registration</a></li>
+                <li><a asp-action="PropertyList">Property List</a></li>
+                <li><a asp-action="About">About Us</a></li>
+                <li><a asp-action="Contact">Contact Us</a></li>
+            </ul>
+        </nav>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<div class="page-hero">
+    <div class="container">
+        <h1>Free Agent Registration</h1>
+        <p>Join STM Promoters and connect with property opportunities across Coimbatore.</p>
+    </div>
+</div>
+<div class="breadcrumb-band">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Agent Registration</span>
+        </nav>
+    </div>
+</div>
+
+<section class="contact-section agent-registration-section">
+    <div class="container agent-registration-layout">
+        <div class="contact-info">
+            <span class="section-tag">Join Our Network</span>
+            <h2>Grow With STM Promoters</h2>
+            <p>Registration is free. Submit your details and our team will review your profile and contact you.</p>
+            <div class="contact-detail"><div class="contact-detail-icon"><i class="fas fa-user-check"></i></div><div><strong>Free Registration</strong><span>No joining fee to submit your agent profile.</span></div></div>
+            <div class="contact-detail"><div class="contact-detail-icon"><i class="fas fa-building"></i></div><div><strong>Property Network</strong><span>Connect buyers, sellers, tenants, and property owners.</span></div></div>
+        </div>
+        <div class="contact-form">
+            <h3>Agent Details</h3>
+            <p class="required-fields-note"><strong>Mandatory fields:</strong> Full name, phone, email, agent type, property specialization, area of operation, and declaration.</p>
+            @if (TempData["AgentRegistrationSuccess"] is string success)
+            {
+                <div class="agent-success"><i class="fas fa-check-circle"></i> @success</div>
+            }
+            <form asp-action="AgentRegistration" method="post" id="agent-registration-form" novalidate>
+                <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+                <div class="form-row">
+                    <div class="form-group"><label asp-for="Name">Full name *</label><input asp-for="Name" placeholder="Your full name" required /><span asp-validation-for="Name"></span></div>
+                    <div class="form-group"><label asp-for="Phone">Phone *</label><input asp-for="Phone" placeholder="10-digit phone number" required /><span asp-validation-for="Phone"></span><span class="form-error" data-agent-error="phone"></span></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label asp-for="Email">Email *</label><input asp-for="Email" placeholder="your@email.com" required /><span asp-validation-for="Email"></span><span class="form-error" data-agent-error="email"></span></div>
+                    <div class="form-group"><label asp-for="AgentType">Agent type *</label><select asp-for="AgentType" required><option value="">Select type</option><option>Independent Agent</option><option>Agency</option><option>Property Consultant</option><option>Channel Partner</option></select><span asp-validation-for="AgentType"></span></div>
+                </div>
+                <div class="form-group"><label asp-for="PropertySpecialization">Property specialization *</label><select asp-for="PropertySpecialization" required><option value="">Select specialization</option><option>Residential Land / Plot</option><option>House / Villa</option><option>Apartment</option><option>Commercial Property</option><option>Office / Retail Space</option><option>Agricultural Land</option><option>Rental Properties</option><option>All Property Types</option></select><span asp-validation-for="PropertySpecialization"></span></div>
+                <div class="form-row">
+                    <div class="form-group"><label asp-for="AgencyName"></label><input asp-for="AgencyName" placeholder="Optional" /></div>
+                    <div class="form-group"><label asp-for="ExperienceYears"></label><input asp-for="ExperienceYears" min="0" max="60" placeholder="e.g. 5" /><span asp-validation-for="ExperienceYears"></span></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label asp-for="ServiceArea">Area of operation *</label><input asp-for="ServiceArea" placeholder="e.g. Saravanampatti, Coimbatore" required /><span asp-validation-for="ServiceArea"></span></div>
+                    <div class="form-group"><label asp-for="ReraNumber"></label><input asp-for="ReraNumber" placeholder="Optional" /></div>
+                </div>
+                <div class="form-group"><label asp-for="Message"></label><textarea asp-for="Message" rows="4" placeholder="Tell us about your property experience"></textarea></div>
+                <label class="agent-consent"><input asp-for="Consent" required /> <span>I confirm that the information provided is correct and agree to be contacted by STM Promoters. *</span></label>
+                <span asp-validation-for="Consent"></span>
+                <button type="submit" class="btn-submit">Register Free</button>
+                <div class="agent-submit-message" id="agent-submit-message" role="status"></div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="container footer-grid">
+        <div class="footer-about"><div class="footer-logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></div><p>Helping people buy, sell, and discover property opportunities in Coimbatore.</p></div>
+        <div class="footer-links"><h4>Quick Links</h4><ul><li><a asp-action="Index">Home</a></li><li><a asp-action="PropertyList">Property List</a></li><li><a asp-action="About">About Us</a></li><li><a asp-action="AgentRegistration">Agent Registration</a></li></ul></div>
+        <div class="footer-contact"><h4>Contact</h4><p><i class="fas fa-phone-alt"></i> +91 9442868876</p><p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p></div>
+    </div>
+    <div class="footer-bottom"><p>&copy; Copyright STM Promoters. All Rights Reserved.</p></div>
+</footer>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const agentForm = document.getElementById('agent-registration-form');
+        const agentMessage = document.getElementById('agent-submit-message');
+        const agentPhone = agentForm.querySelector('[name="Phone"]');
+        const agentEmail = agentForm.querySelector('[name="Email"]');
+
+        const setAgentError = (name, message) => {
+            const target = agentForm.querySelector(`[data-agent-error="${name}"]`);
+            if (target) target.textContent = message;
+        };
+
+        const markAgentField = (field, invalid) => {
+            field?.classList.toggle('agent-field-invalid', invalid);
+            field?.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+        };
+
+        agentForm.querySelectorAll('input, select, textarea').forEach(field => {
+            const clearFieldState = () => {
+                if (field.checkValidity()) markAgentField(field, false);
+            };
+            field.addEventListener('input', clearFieldState);
+            field.addEventListener('change', clearFieldState);
+            field.addEventListener('invalid', () => markAgentField(field, true));
+        });
+
+        agentForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            setAgentError('phone', '');
+            setAgentError('email', '');
+            agentMessage.textContent = '';
+            agentForm.querySelectorAll('input, select, textarea').forEach(field => markAgentField(field, !field.checkValidity()));
+            let valid = agentForm.checkValidity();
+
+            if (!/^(\+91[\-\s]?)?[0-9]{10}$/.test(agentPhone.value.trim())) {
+                setAgentError('phone', 'Please enter a valid 10-digit phone number or +91 number.');
+                markAgentField(agentPhone, true);
+                valid = false;
+            }
+            if (!/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(agentEmail.value.trim())) {
+                setAgentError('email', 'Please enter a valid email address, for example name@example.com.');
+                markAgentField(agentEmail, true);
+                valid = false;
+            }
+            if (!valid) {
+                agentForm.reportValidity();
+                return;
+            }
+
+            const button = agentForm.querySelector('[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Submitting...';
+            try {
+                const response = await fetch(agentForm.action, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: new FormData(agentForm)
+                });
+                const result = await response.json().catch(() => ({}));
+                agentMessage.textContent = response.ok ? result.message : (result.errors?.join(' ') || 'Unable to submit registration.');
+                agentMessage.className = `agent-submit-message ${response.ok ? 'success' : 'error'}`;
+                if (response.ok) {
+                    agentForm.reset();
+                    agentForm.querySelectorAll('.agent-field-invalid').forEach(field => markAgentField(field, false));
+                }
+            } catch {
+                agentMessage.textContent = 'Something went wrong. Please try again.';
+                agentMessage.className = 'agent-submit-message error';
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Register Free';
+            }
+        });
+    </script>
+}

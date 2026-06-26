@@ -1,5 +1,7 @@
 @{
-    ViewData["Title"] = "Contact Us";
+    ViewData["Title"] = "Contact STM Promoters";
+    ViewData["MetaDescription"] = "Contact STM Promoters in Saravanampatti, Coimbatore for property buying, selling, renting, listing support, and local real estate guidance.";
+    ViewData["CanonicalPath"] = Url.Action("Contact", "Home");
 }
 
 <div class="topbar">
@@ -15,12 +17,13 @@
         <nav class="nav" id="nav">
             <ul class="nav-links">
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
-                <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact" class="active">Contact Us</a></li>
             </ul>
         </nav>
-        <a asp-controller="Home" asp-action="Contact" class="btn-enquiry">Enquiry Now</a>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
     </div>
 </header>
@@ -29,6 +32,15 @@
     <div class="container">
         <h1>Contact Us</h1>
         <p>Get in touch with our property experts</p>
+    </div>
+</div>
+<div class="breadcrumb-band">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Contact Us</span>
+        </nav>
     </div>
 </div>
 
@@ -79,6 +91,7 @@
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
                 <li><a asp-controller="Home" asp-action="PostAd">Buy / Sell</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
                 <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>

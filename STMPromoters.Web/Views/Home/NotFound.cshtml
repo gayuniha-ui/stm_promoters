@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] ??= "Page Not Found";
+    ViewData["Robots"] ??= "noindex, follow";
+    ViewData["CanonicalPath"] = "/";
+}
+
+<section class="seo-error-page">
+    <div class="container seo-error-inner">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Page Not Found</span>
+        </nav>
+        <p class="section-tag">404</p>
+        <h1>Page Not Found</h1>
+        <p>The page may have moved, expired, or been typed incorrectly. Continue with verified Coimbatore listings or return home.</p>
+        <div class="seo-error-actions">
+            <a asp-controller="Home" asp-action="PropertyList" class="btn-primary">Browse Properties</a>
+            <a asp-controller="Home" asp-action="Index" class="btn-clear-filters">Back to Home</a>
+        </div>
+    </div>
+</section>
