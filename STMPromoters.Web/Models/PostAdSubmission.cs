@@ -7,6 +7,8 @@ public class PostAdSubmission
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
 
+    public Guid? UserId { get; set; }
+
     [Required, StringLength(150)]
     public string Name { get; set; } = string.Empty;
 
@@ -37,6 +39,8 @@ public class PostAdSubmission
     public Guid? AssignedAgentId { get; set; }
 
     public AgentRegistration? AssignedAgent { get; set; }
+
+    public ICollection<PropertyAgentAssignment> AgentAssignments { get; set; } = [];
 
     [Required, StringLength(250)]
     public string Location { get; set; } = string.Empty;
@@ -122,6 +126,9 @@ public class PostAdSubmission
 
     [Required, StringLength(30)]
     public string Status { get; set; } = "Pending";
+
+    [StringLength(1000)]
+    public string? ReviewComment { get; set; }
 
     public int ViewCount { get; set; }
 

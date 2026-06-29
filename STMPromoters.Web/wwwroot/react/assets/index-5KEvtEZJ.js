@@ -1,1 +1,0 @@
-console.log('STM Promoters React bundle placeholder');

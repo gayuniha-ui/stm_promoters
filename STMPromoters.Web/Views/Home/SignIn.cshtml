@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
+                <li><a asp-controller="Home" asp-action="SignIn" class="active nav-auth">Sign In</a></li>
+                <li><a asp-controller="Home" asp-action="SignUp" class="nav-auth nav-auth-primary">Sign Up</a></li>
+            </ul>
+        </nav>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<section class="auth-page-section">
+    <div class="container auth-page-grid">
+        <div class="auth-copy">
+            <span class="semantic-search-kicker"><i class="fas fa-lock"></i> Secure Account</span>
+            <h1>Sign in to manage your property journey</h1>
+            <p>Save properties, view recently viewed listings, track enquiries, compare options, and schedule site visits through protected workflows.</p>
+        </div>
+        <form class="auth-card" data-auth-form="signin">
+            <h2>Sign In</h2>
+            <p>Use your email or phone number and password.</p>
+            <div class="form-group">
+                <label>Email or phone number</label>
+                <input name="email" type="text" autocomplete="username" required />
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input name="password" type="password" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn-primary auth-submit">Sign In</button>
+            <div class="auth-message" role="status"></div>
+            <div class="auth-reset-panel" data-reset-panel hidden>
+                <button type="button" class="auth-reset-link" data-reset-start>Forgot password?</button>
+                <div class="auth-reset-fields" data-reset-fields hidden>
+                    <p>We will send an OTP to your registered email address.</p>
+                    <button type="button" class="btn-primary auth-reset-send" data-reset-send>Send OTP</button>
+                    <div class="form-group">
+                        <label>OTP</label>
+                        <input name="resetOtp" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+                    </div>
+                    <div class="form-group">
+                        <label>New password</label>
+                        <input name="newPassword" type="password" autocomplete="new-password" />
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm new password</label>
+                        <input name="confirmPassword" type="password" autocomplete="new-password" />
+                    </div>
+                    <button type="button" class="btn-primary auth-reset-submit" data-reset-submit>Change password</button>
+                </div>
+            </div>
+            <div class="auth-alt">New to STM Promoters? <a asp-controller="Home" asp-action="SignUp">Create account</a></div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/auth-pages.js" asp-append-version="true"></script>
+}

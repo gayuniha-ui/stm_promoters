@@ -1,0 +1,69 @@
+@model IReadOnlyList<AdminLeadViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Leads";
+    var agents = ViewBag.Agents as IEnumerable<AgentRegistration> ?? [];
+}
+
+<div class="admin-heading">
+    <div>
+        <h1>Property leads</h1>
+        <p>Assign buyer enquiries and site visit requests to approved agents for follow-up.</p>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Lead</th>
+                    <th>Property</th>
+                    <th>Request</th>
+                    <th>Assigned agent</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var lead in Model)
+            {
+                <tr>
+                    <td>
+                        <strong>@lead.LeadType</strong>
+                        <small>@lead.Status - @lead.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</small>
+                    </td>
+                    <td>
+                        <a asp-action="Review" asp-route-id="@lead.PropertyId">@lead.PropertyTitle</a>
+                        <small>@lead.PropertyLocation</small>
+                    </td>
+                    <td>
+                        @(string.IsNullOrWhiteSpace(lead.Message) ? "No message" : lead.Message)
+                        @if (lead.PreferredAt.HasValue)
+                        {
+                            <small>Preferred: @lead.PreferredAt.Value.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</small>
+                        }
+                    </td>
+                    <td>
+                        <form asp-action="AssignLeadAgent" method="post" class="admin-inline-form">
+                            <input type="hidden" name="id" value="@lead.Id" />
+                            <input type="hidden" name="leadType" value="@lead.LeadType" />
+                            <select name="assignedAgentId">
+                                <option value="">STM Promoters</option>
+                                @foreach (var agent in agents)
+                                {
+                                    <option value="@agent.Id" selected="@(lead.AssignedAgentId == agent.Id)">@agent.Name - @agent.ServiceArea</option>
+                                }
+                            </select>
+                            <button type="submit" class="admin-btn small">Assign</button>
+                        </form>
+                        <small>@(string.IsNullOrWhiteSpace(lead.AssignedAgentName) ? "Not assigned to agent" : $"Current: {lead.AssignedAgentName}")</small>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (Model.Count == 0)
+        {
+            <p class="empty-state">No enquiries or site visit requests yet.</p>
+        }
+    </div>
+</section>

@@ -1,8 +1,11 @@
 (function(){
   const API = '/api';
   const gridId = 'propGrid';
+  const homePageLimit = Math.min(Math.max(Number(window.stmHomePagePropertyLimit) || 6, 1), 100);
+  let accessToken = localStorage.getItem('stm_access_token') || '';
   let allProps = [];
   let compareList = [];
+  let savedPropertyIds = new Set();
   const demoProperties = [
     { id: 1, title: 'DTCP Plot near Prozone Mall', location: 'Saravanampatty', price: 1500000, price_unit: 'cent', area: 5.5, area_unit: 'cents', bedrooms: null, type: 'Residential Plot', transaction: 'Sell', is_dtcp: true, approved: 'DTCP', facing: 'North', badge: 'Sale', description: 'Premium DTCP-approved plot close to Prozone Mall and major amenities.', views: 420, amenities: ['Corner Plot','Near Hospital'], agent_name: 'Arun', agent_phone: '+91 94428 68876' },
     { id: 2, title: 'Luxury Villa near Ganapathy', location: 'Ganapathy', price: 8500000, price_unit: 'total', area: 2200, area_unit: 'sqft', bedrooms: 4, type: 'Villa', transaction: 'Sell', is_cmda: true, approved: 'CMDA', facing: 'East', badge: 'Sale', description: 'Spacious 4 BHK villa with landscaped garden and premium finishes.', views: 312, amenities: ['Gated Community','Swimming Pool'], agent_name: 'Kavitha', agent_phone: '+91 98765 43210' },
@@ -59,7 +62,7 @@
     if (!grid) return;
     showSkeletons();
 
-    let url = `${API}/properties?page=${page}&limit=6`;
+    let url = `${API}/properties?page=${page}&limit=${homePageLimit}`;
     if (filters.type) url += `&type=${encodeURIComponent(filters.type)}`;
     if (filters.location) url += `&location=${encodeURIComponent(filters.location)}`;
     if (filters.transaction) url += `&transaction=${encodeURIComponent(filters.transaction)}`;
@@ -106,7 +109,7 @@
   function renderProps(props) {
     const grid = document.getElementById(gridId);
     if (!grid) return;
-    const visibleProps = props.slice(0, 6);
+    const visibleProps = props.slice(0, homePageLimit);
     const countEl = document.getElementById('resultCount');
     if (countEl) countEl.textContent = `${visibleProps.length} properties found`;
     if (!visibleProps.length) {
@@ -124,11 +127,16 @@
     const cmdaTag = p.is_cmda ? '<span class="prop-tag tag-cmda">CMDA</span>' : '';
     const detailUrl = new URL(p.detail_url || `/Home/PropertyDetail?id=${encodeURIComponent(p.id)}`, window.location.origin).href;
     const shareText = encodeURIComponent(`${p.title || 'Property'}\nPrice: ${p.price_text || price.replace(/<[^>]*>/g, '')}\nLocation: ${p.location || 'Coimbatore'}\n${detailUrl}`);
+    const isSaved = savedPropertyIds.has(normalizeId(p.id));
+    const watchlistButton = accessToken
+      ? `<button type="button" class="watchlist-btn ${isSaved ? 'saved' : ''}" data-watchlist-id="${escapeHtml(p.id)}" aria-label="${isSaved ? 'Remove from watchlist' : 'Add to watchlist'}" title="${isSaved ? 'Saved in watchlist' : 'Add to watchlist'}" onclick="toggleWatchlist('${p.id}', event)"><i class="${isSaved ? 'fas' : 'far'} fa-heart"></i><span>${isSaved ? 'Saved' : 'Save'}</span></button>`
+      : '';
     return `
       <div class="prop-card property-list-card" id="card_${p.id}">
         <div class="prop-img ${p.image_url ? 'has-photo' : ''}" onclick="openDetail('${p.id}')">
           ${p.image_url ? `<img class="property-image-backdrop" src="${escapeHtml(p.image_url)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="property-image-main" src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title || 'Property')}" loading="lazy" decoding="async">` : `<div class="prop-img-icon">${icon}</div>`}
           <div class="prop-badge">${p.badge || p.transaction || 'Sell'}</div>
+          ${watchlistButton}
         </div>
         <div class="prop-body" onclick="openDetail('${p.id}')">
           <div class="prop-badges">${dtcpTag}${cmdaTag}</div>
@@ -146,6 +154,96 @@
           </div>
         </div>
       </div>`;
+  }
+
+  async function loadSavedWatchlist() {
+    accessToken = await getValidAccessToken();
+    if (!accessToken) return;
+    try {
+      const response = await fetch('/user/watchlist', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!response.ok) return;
+      const items = await response.json();
+      savedPropertyIds = new Set((Array.isArray(items) ? items : []).map(item => normalizeId(item.id || item.Id)));
+    } catch (_) {
+      savedPropertyIds = new Set();
+    }
+  }
+
+  window.toggleWatchlist = async function(id, event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    accessToken = await getValidAccessToken();
+    if (!accessToken) {
+      window.location.href = `/signin?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      return;
+    }
+
+    const cleanId = normalizeId(id);
+    const wasSaved = savedPropertyIds.has(cleanId);
+    setWatchlistState(cleanId, !wasSaved);
+
+    try {
+      const response = await fetch(`/properties/${encodeURIComponent(cleanId)}/watchlist`, {
+        method: wasSaved ? 'DELETE' : 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+
+      if (response.status === 401 && await refreshAccessToken()) return window.toggleWatchlist(id, event);
+      if (response.status === 401) return redirectToSignIn();
+
+      if (!response.ok) throw new Error('Watchlist update failed.');
+      showToast(wasSaved ? 'Removed from watchlist.' : 'Added to watchlist.', 'success');
+    } catch (error) {
+      setWatchlistState(cleanId, wasSaved);
+      showToast('Could not update watchlist. Please try again.', 'error');
+    }
+  };
+
+  async function getValidAccessToken() {
+    return localStorage.getItem('stm_access_token') || await refreshAccessToken();
+  }
+
+  async function refreshAccessToken() {
+    const refreshToken = localStorage.getItem('stm_refresh_token');
+    if (!refreshToken) return '';
+
+    try {
+      const response = await fetch('/auth/refresh-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken })
+      });
+      if (!response.ok) return '';
+      const data = await response.json();
+      localStorage.setItem('stm_access_token', data.accessToken || '');
+      localStorage.setItem('stm_refresh_token', data.refreshToken || refreshToken);
+      if (data.user) localStorage.setItem('stm_user', JSON.stringify(data.user));
+      accessToken = data.accessToken || '';
+      return accessToken;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function redirectToSignIn() {
+    window.location.href = `/signin?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  }
+
+  function setWatchlistState(id, saved) {
+    if (saved) savedPropertyIds.add(id);
+    else savedPropertyIds.delete(id);
+
+    document.querySelectorAll(`[data-watchlist-id="${CSS.escape(id)}"]`).forEach(button => {
+      button.classList.toggle('saved', saved);
+      button.setAttribute('aria-label', saved ? 'Remove from watchlist' : 'Add to watchlist');
+      button.setAttribute('title', saved ? 'Saved in watchlist' : 'Add to watchlist');
+      button.innerHTML = `<i class="${saved ? 'fas' : 'far'} fa-heart"></i><span>${saved ? 'Saved' : 'Save'}</span>`;
+    });
   }
 
   function formatPrice(price, unit, priceText) {
@@ -192,74 +290,21 @@
     }
   }
 
-  async function runPropertyListAiSearch(query) {
-    const propertiesSection = document.getElementById('properties');
-    const tab = document.getElementById('tab-properties');
-    const panel = tab?.querySelector('.prop-panel');
-    const banner = document.getElementById('aiResultBanner');
-    const button = document.querySelector('.search-card .ai-btn');
-    const originalText = button?.textContent || 'AI Search →';
-    if (!panel) return;
-
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Searching...';
-    }
-    if (banner) {
-      banner.style.display = 'flex';
-      banner.innerHTML = `<div class="ai-result-banner"><div class="ai-result-msg">✨ <strong>AI Search:</strong> Searching pgvector semantic matches...</div></div>`;
-    }
-    panel.classList.add('is-filtering');
-
-    try {
-      const params = new URLSearchParams({ aiQuery: query });
-      const response = await fetch(`/Home/PropertyList?${params.toString()}`, {
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-      });
-      if (!response.ok) throw new Error('AI search failed');
-      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-      const updatedPanel = page.querySelector('.prop-panel');
-      if (!updatedPanel) throw new Error('Property results were not found');
-
-      updatedPanel.classList.add('home-property-panel');
-      panel.replaceWith(updatedPanel);
-
-      if (banner) {
-        const error = page.querySelector('.semantic-search-error');
-        banner.style.display = 'flex';
-        banner.innerHTML = error
-          ? `<div class="ai-result-banner ai-result-banner-error"><div class="ai-result-msg">⚠️ ${escapeHtml(error.textContent.trim())}</div></div>`
-          : `<div class="ai-result-banner"><div class="ai-result-msg">✨ <strong>AI Search:</strong> Showing semantic matches for “${escapeHtml(query)}”.</div><button class="ai-result-close" onclick="this.parentElement.parentElement.style.display='none'">×</button></div>`;
-      }
-      propertiesSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (e) {
-      if (banner) {
-        banner.style.display = 'flex';
-        banner.innerHTML = `<div class="ai-result-banner ai-result-banner-error"><div class="ai-result-msg">⚠️ AI search could not be completed. Please check the semantic API and try again.</div></div>`;
-      }
-      showToast('AI search unavailable. Please try again.', 'error');
-    } finally {
-      const currentPanel = tab?.querySelector('.prop-panel');
-      currentPanel?.classList.remove('is-filtering');
-      if (button) {
-        button.disabled = false;
-        button.textContent = originalText;
-      }
-    }
+  function goToPropertyListAiSearch(query) {
+    const params = new URLSearchParams({ aiQuery: query });
+    window.location.href = `/properties?${params.toString()}`;
   }
 
-  window.doAiSearch = async function() {
+  window.doAiSearch = function() {
     const q = document.getElementById('heroAiInput')?.value.trim();
     if (!q) return;
-    document.getElementById('properties')?.scrollIntoView({behavior:'smooth'});
-    showMainTab('properties', document.querySelectorAll('.main-tab')[0]);
-    runPropertyListAiSearch(q);
+    goToPropertyListAiSearch(q);
   };
 
-  window.doSideAiSearch = async function() {
+  window.doSideAiSearch = function() {
     const q = document.getElementById('sideAiInput')?.value.trim();
     if (!q) return;
-    runPropertyListAiSearch(q);
+    goToPropertyListAiSearch(q);
   };
 
   window.doHeroSearch = function() {
@@ -277,7 +322,7 @@
       if (Number(max)) params.set('maxPrice', String(Number(max) / 100000));
     }
     const query = params.toString();
-    window.location.href = `/Home/PropertyList${query ? `?${query}` : ''}`;
+    window.location.href = `/properties${query ? `?${query}` : ''}`;
   };
 
   window.selectHeroTransaction = function(button) {
@@ -642,6 +687,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => loadProperties(), 80);
+    setTimeout(async () => {
+      await loadSavedWatchlist();
+      await loadProperties();
+    }, 80);
   });
 })();

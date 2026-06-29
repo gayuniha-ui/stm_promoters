@@ -3,11 +3,12 @@
     ViewData["Title"] = "Free Real Estate Agent Registration";
     ViewData["MetaDescription"] = "Register as a real estate agent with STM Promoters to connect with Coimbatore property buyers, sellers, owners, and verified listings.";
     ViewData["CanonicalPath"] = Url.Action("AgentRegistration", "Home");
+    var formOptions = ViewBag.PostAdFormOptions as STMPromoters.Web.Models.PostAdFormOptions ?? new STMPromoters.Web.Models.PostAdFormOptions();
 }
 
 <div class="topbar">
     <div class="container topbar-inner">
-        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
         <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
     </div>
 </div>
@@ -22,7 +23,8 @@
                 <li><a asp-action="AgentRegistration" class="active nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-action="PropertyList">Property List</a></li>
                 <li><a asp-action="About">About Us</a></li>
-                <li><a asp-action="Contact">Contact Us</a></li>
+                <li><a asp-action="SignIn" class="nav-auth">Sign In</a></li>
+                <li><a asp-action="SignUp" class="nav-auth nav-auth-primary">Sign Up</a></li>
             </ul>
         </nav>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
@@ -77,7 +79,17 @@
                     <div class="form-group"><label asp-for="ExperienceYears"></label><input asp-for="ExperienceYears" min="0" max="60" placeholder="e.g. 5" /><span asp-validation-for="ExperienceYears"></span></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label asp-for="ServiceArea">Area of operation *</label><input asp-for="ServiceArea" placeholder="e.g. Saravanampatti, Coimbatore" required /><span asp-validation-for="ServiceArea"></span></div>
+                    <div class="form-group">
+                        <label asp-for="ServiceArea">Area of operation *</label>
+                        <select asp-for="ServiceArea" required>
+                            <option value="">Select Coimbatore area</option>
+                            @foreach (var option in formOptions.LocationOptions)
+                            {
+                                <option value="@option">@option</option>
+                            }
+                        </select>
+                        <span asp-validation-for="ServiceArea"></span>
+                    </div>
                     <div class="form-group"><label asp-for="ReraNumber"></label><input asp-for="ReraNumber" placeholder="Optional" /></div>
                 </div>
                 <div class="form-group"><label asp-for="Message"></label><textarea asp-for="Message" rows="4" placeholder="Tell us about your property experience"></textarea></div>
@@ -94,7 +106,7 @@
     <div class="container footer-grid">
         <div class="footer-about"><div class="footer-logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></div><p>Helping people buy, sell, and discover property opportunities in Coimbatore.</p></div>
         <div class="footer-links"><h4>Quick Links</h4><ul><li><a asp-action="Index">Home</a></li><li><a asp-action="PropertyList">Property List</a></li><li><a asp-action="About">About Us</a></li><li><a asp-action="AgentRegistration">Agent Registration</a></li></ul></div>
-        <div class="footer-contact"><h4>Contact</h4><p><i class="fas fa-phone-alt"></i> +91 9442868876</p><p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p></div>
+        <div class="footer-contact"><h4>Contact</h4><p><i class="fas fa-phone"></i> +91 9442868876</p><p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p></div>
     </div>
     <div class="footer-bottom"><p>&copy; Copyright STM Promoters. All Rights Reserved.</p></div>
 </footer>
@@ -106,6 +118,21 @@
         const agentMessage = document.getElementById('agent-submit-message');
         const agentPhone = agentForm.querySelector('[name="Phone"]');
         const agentEmail = agentForm.querySelector('[name="Email"]');
+        const agentName = agentForm.querySelector('[name="Name"]');
+        let accessToken = localStorage.getItem('stm_access_token') || '';
+
+        getValidAgentAccessToken().then(token => {
+            if (!token) redirectAgentToSignIn();
+        });
+
+        try {
+            const storedUser = JSON.parse(localStorage.getItem('stm_user') || 'null');
+            if (storedUser) {
+                if (agentName && !agentName.value) agentName.value = storedUser.name || '';
+                if (agentPhone && !agentPhone.value) agentPhone.value = storedUser.mobileNumber || '';
+                if (agentEmail && !agentEmail.value) agentEmail.value = storedUser.email || '';
+            }
+        } catch {}
 
         const setAgentError = (name, message) => {
             const target = agentForm.querySelector(`[data-agent-error="${name}"]`);
@@ -153,25 +180,112 @@
             button.disabled = true;
             button.textContent = 'Submitting...';
             try {
+                accessToken = await getValidAgentAccessToken();
+                if (!accessToken) {
+                    redirectAgentToSignIn();
+                    return;
+                }
+
                 const response = await fetch(agentForm.action, {
                     method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Authorization': `Bearer ${accessToken}`
+                    },
                     body: new FormData(agentForm)
                 });
-                const result = await response.json().catch(() => ({}));
-                agentMessage.textContent = response.ok ? result.message : (result.errors?.join(' ') || 'Unable to submit registration.');
+                const responseText = await response.text();
+                const result = parseAgentResponse(responseText);
+                if (response.status === 401) {
+                    const refreshed = await refreshAgentAccessToken();
+                    if (refreshed) {
+                        agentForm.requestSubmit();
+                        return;
+                    }
+                    clearAgentAuth();
+                    redirectAgentToSignIn();
+                    return;
+                }
+                agentMessage.textContent = response.ok ? result.message : buildAgentErrorMessage(response, result, responseText);
                 agentMessage.className = `agent-submit-message ${response.ok ? 'success' : 'error'}`;
                 if (response.ok) {
                     agentForm.reset();
                     agentForm.querySelectorAll('.agent-field-invalid').forEach(field => markAgentField(field, false));
                 }
-            } catch {
-                agentMessage.textContent = 'Something went wrong. Please try again.';
+            } catch (error) {
+                agentMessage.textContent = `Network or script error while submitting registration: ${error?.message || error}`;
                 agentMessage.className = 'agent-submit-message error';
             } finally {
                 button.disabled = false;
                 button.textContent = 'Register Free';
             }
         });
+
+        async function getValidAgentAccessToken() {
+            return localStorage.getItem('stm_access_token') || await refreshAgentAccessToken();
+        }
+
+        function parseAgentResponse(text) {
+            if (!text) return {};
+            try {
+                return JSON.parse(text);
+            } catch {
+                return {};
+            }
+        }
+
+        function buildAgentErrorMessage(response, result, responseText) {
+            const details = result.errors?.join(' ') || result.error || result.message || cleanAgentResponseText(responseText);
+            const status = `HTTP ${response.status} ${response.statusText || ''}`.trim();
+            return details
+                ? `Agent registration failed at ${agentForm.action} (${status}): ${details}`
+                : `Agent registration failed at ${agentForm.action} (${status}). Check the server logs for this request.`;
+        }
+
+        function cleanAgentResponseText(text) {
+            return String(text || '')
+                .replace(/<script[\s\S]*?<\/script>/gi, '')
+                .replace(/<style[\s\S]*?<\/style>/gi, '')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 500);
+        }
+
+        async function refreshAgentAccessToken() {
+            const refreshToken = localStorage.getItem('stm_refresh_token');
+            if (!refreshToken) return '';
+
+            try {
+                const response = await fetch('/auth/refresh-token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refreshToken })
+                });
+                if (!response.ok) return '';
+
+                const data = await response.json();
+                accessToken = data.accessToken || '';
+                if (!accessToken) return '';
+
+                localStorage.setItem('stm_access_token', accessToken);
+                localStorage.setItem('stm_refresh_token', data.refreshToken || refreshToken);
+                if (data.user) localStorage.setItem('stm_user', JSON.stringify(data.user));
+                return accessToken;
+            } catch {
+                return '';
+            }
+        }
+
+        function clearAgentAuth() {
+            accessToken = '';
+            localStorage.removeItem('stm_access_token');
+            localStorage.removeItem('stm_refresh_token');
+            localStorage.removeItem('stm_user');
+        }
+
+        function redirectAgentToSignIn() {
+            window.location.href = `/signin?returnUrl=${encodeURIComponent(window.location.pathname)}`;
+        }
     </script>
 }

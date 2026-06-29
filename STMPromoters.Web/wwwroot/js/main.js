@@ -105,6 +105,36 @@ const emailError = document.getElementById('emailError');
 const phonePattern = /^(\+91[-\s]?)?[0-9]{10}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function getStoredUser() {
+  try {
+    const raw = localStorage.getItem('stm_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function requireAuthForCurrentPage() {
+  if (!postAdForm) return true;
+  const token = localStorage.getItem('stm_access_token');
+  if (token) return true;
+  window.location.href = `/signin?returnUrl=${encodeURIComponent(window.location.pathname)}`;
+  return false;
+}
+
+function autofillPostAdUser() {
+  if (!postAdForm) return;
+  const user = getStoredUser();
+  if (!user) return;
+
+  const name = postAdForm.querySelector('[name="name"]');
+  const phone = postAdForm.querySelector('[name="phone"]');
+  const email = postAdForm.querySelector('[name="email"]');
+  if (name && !name.value) name.value = user.name || '';
+  if (phone && !phone.value) phone.value = user.mobileNumber || '';
+  if (email && !email.value) email.value = user.email || '';
+}
+
 function validatePhoneNumber(value) {
   return phonePattern.test(value.trim());
 }
@@ -126,6 +156,9 @@ function showFieldError(element, message) {
 
 // Initialize live validation and quick debug logging once DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
+  requireAuthForCurrentPage();
+  autofillPostAdUser();
+
   try {
     console.log('PostAd validation init', { phoneInput, phoneError, emailInput, emailError });
   } catch (e) {
@@ -235,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (originalText[key] !== undefined) el.textContent = originalText[key];
       });
       const toggle = document.getElementById('langToggle');
-      if (toggle) toggle.textContent = 'தமிழ்';
+      if (toggle) toggle.textContent = 'Tamil';
       localStorage.setItem('siteLang', 'en');
     }
   }
@@ -531,13 +564,20 @@ if (postAdForm) {
     try {
       const response = await fetch(postAdForm.action, {
         method: 'POST',
-        headers: token ? { 'RequestVerificationToken': token } : {},
+        headers: {
+          ...(token ? { 'RequestVerificationToken': token } : {}),
+          ...(localStorage.getItem('stm_access_token') ? { 'Authorization': `Bearer ${localStorage.getItem('stm_access_token')}` } : {})
+        },
         body: formData
       });
 
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        if (response.status === 401) {
+          window.location.href = `/signin?returnUrl=${encodeURIComponent(window.location.pathname)}`;
+          return;
+        }
         const message = result?.errors?.length ? result.errors.join(' ') : 'Unable to save your ad right now.';
         if (success) {
           success.textContent = message;
@@ -565,3 +605,4 @@ if (postAdForm) {
     }
   });
 }
+

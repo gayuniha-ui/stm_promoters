@@ -1,0 +1,101 @@
+@model IReadOnlyList<AgentRegistration>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Agents";
+}
+<div class="admin-heading">
+    <div>
+        <h1>Agents</h1>
+        <p>Review free agent registrations and approve agents for property assignment.</p>
+    </div>
+</div>
+
+<form method="get" class="admin-filters">
+    <input type="search" name="search" value="@ViewBag.Search" placeholder="Search name, phone, email, area, specialization" />
+    <select name="status">
+        <option value="">All statuses</option>
+        @foreach (var status in new[] { "Pending", "Approved", "Rejected" })
+        {
+            <option value="@status" selected="@(ViewBag.Status == status)">@status</option>
+        }
+    </select>
+    <button class="admin-btn primary" type="submit">Filter</button>
+</form>
+
+<section class="admin-panel">
+    <p>@ViewBag.TotalAgents agent registrations found</p>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Agent</th>
+                    <th>Specialization</th>
+                    <th>Service area</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var agent in Model)
+            {
+                <tr>
+                    <td>
+                        <strong>@agent.Name</strong>
+                        <small>@agent.AgentType @(string.IsNullOrWhiteSpace(agent.AgencyName) ? null : $"· {agent.AgencyName}")</small>
+                        <small><a href="tel:@agent.Phone">@agent.Phone</a> · <a href="mailto:@agent.Email">@agent.Email</a></small>
+                    </td>
+                    <td>@agent.PropertySpecialization<small>@(agent.ExperienceYears.HasValue ? $"{agent.ExperienceYears} years experience" : "Experience not provided")</small></td>
+                    <td>@agent.ServiceArea<small>@(string.IsNullOrWhiteSpace(agent.ReraNumber) ? "No RERA number" : $"RERA: {agent.ReraNumber}")</small></td>
+                    <td><span class="status @agent.Status.ToLowerInvariant()">@agent.Status</span></td>
+                    <td>@agent.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                    <td>
+                        <div class="admin-row-actions">
+                            <a asp-action="AgentReview" asp-route-id="@agent.Id" class="admin-btn small">View</a>
+                            <a asp-action="EditAgent" asp-route-id="@agent.Id" class="admin-btn small">Edit</a>
+                            @if (agent.Status != "Approved")
+                            {
+                                <form asp-action="ApproveAgent" asp-route-id="@agent.Id" method="post">
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path.ToString() + Context.Request.QueryString.ToString())" />
+                                    <button class="admin-btn success small" type="submit">Approve</button>
+                                </form>
+                            }
+                            @if (agent.Status != "Pending")
+                            {
+                                <form asp-action="MarkAgentPending" asp-route-id="@agent.Id" method="post">
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path.ToString() + Context.Request.QueryString.ToString())" />
+                                    <button class="admin-btn small" type="submit">Pending</button>
+                                </form>
+                            }
+                            @if (agent.Status != "Rejected")
+                            {
+                                <form asp-action="RejectAgent" asp-route-id="@agent.Id" method="post" onsubmit="return confirm('Reject this agent registration?');">
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path.ToString() + Context.Request.QueryString.ToString())" />
+                                    <button class="admin-btn danger small" type="submit">Reject</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (Model.Count == 0) { <p class="empty-state">No agent registrations match this filter.</p> }
+        @if ((int)ViewBag.TotalPages > 1)
+        {
+            <nav class="pagination" aria-label="Agent pages">
+                @if ((int)ViewBag.CurrentPage > 1)
+                {
+                    <a asp-action="Agents" asp-route-page="@((int)ViewBag.CurrentPage - 1)"
+                       asp-route-status="@ViewBag.Status" asp-route-search="@ViewBag.Search">Previous</a>
+                }
+                <span>Page @ViewBag.CurrentPage of @ViewBag.TotalPages</span>
+                @if ((int)ViewBag.CurrentPage < (int)ViewBag.TotalPages)
+                {
+                    <a asp-action="Agents" asp-route-page="@((int)ViewBag.CurrentPage + 1)"
+                       asp-route-status="@ViewBag.Status" asp-route-search="@ViewBag.Search">Next</a>
+                }
+            </nav>
+        }
+    </div>
+</section>

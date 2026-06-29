@@ -8,7 +8,7 @@
     <input type="search" name="search" value="@ViewBag.Search" placeholder="Search title, owner, phone, location" />
     <select name="status">
         <option value="">All statuses</option>
-        @foreach (var status in new[] { "Pending", "Approved", "Sold" })
+        @foreach (var status in new[] { "Pending", "Approved", "Rejected", "Sold" })
         {
             <option value="@status" selected="@(ViewBag.Status == status)">@status</option>
         }

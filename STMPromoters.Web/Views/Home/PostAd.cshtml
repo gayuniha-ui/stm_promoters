@@ -7,7 +7,7 @@
 
 <div class="topbar">
         <div class="container topbar-inner">
-        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
         <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
     </div>
 </div>
@@ -22,10 +22,11 @@
                 <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+                <li><a asp-controller="Home" asp-action="SignIn" class="nav-auth">Sign In</a></li>
+                <li><a asp-controller="Home" asp-action="SignUp" class="nav-auth nav-auth-primary">Sign Up</a></li>
             </ul>
         </nav>
-        <a href="#" id="langToggle" class="btn-lang" style="margin-left:8px;padding:6px 10px;background:#ffefc2;border-radius:4px;font-weight:600;color:#000;text-decoration:none;">தமிழ்</a>
+        <a href="#" id="langToggle" class="btn-lang">Tamil</a>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
     </div>
 </header>
@@ -83,7 +84,16 @@
                     <div class="form-group"><label id="priceLabel" data-i18n-key="priceLabel">Expected Price *</label><input id="priceInput" type="text" name="price" placeholder="e.g. Rs.15 Lakhs per cent" required /></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label data-i18n-key="labelLocation">Location *</label><input type="text" name="location" placeholder="Area, Landmark, Coimbatore" required /></div>
+                    <div class="form-group">
+                        <label data-i18n-key="labelLocation">Location *</label>
+                        <select name="location" required>
+                            <option value="">Select Coimbatore area</option>
+                            @foreach (var option in formOptions.LocationOptions)
+                            {
+                                <option value="@option">@option</option>
+                            }
+                        </select>
+                    </div>
                     <div class="form-group"><label data-i18n-key="labelAddress">Address / Landmark</label><input type="text" name="address" placeholder="Street, nearby school, main road, etc." /></div>
                 </div>
 
@@ -205,13 +215,12 @@
                 <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>
         <div class="footer-contact">
             <h4>Contact Details</h4>
             <p><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035.</p>
-            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-phone"></i> +91 9442868876</p>
             <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
         </div>
     </div>
@@ -219,3 +228,4 @@
         <p>&copy; Copyright STM Promoters. All Rights Reserved.</p>
     </div>
 </footer>
+

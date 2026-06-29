@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "Sign Up";
+}
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
+                <li><a asp-controller="Home" asp-action="SignIn" class="nav-auth">Sign In</a></li>
+                <li><a asp-controller="Home" asp-action="SignUp" class="active nav-auth nav-auth-primary">Sign Up</a></li>
+            </ul>
+        </nav>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<section class="auth-page-section">
+    <div class="container auth-page-grid">
+        <div class="auth-copy">
+            <span class="semantic-search-kicker"><i class="fas fa-user-plus"></i> Free Signup</span>
+            <h1>Create your STM Promoters account</h1>
+            <p>Signup to save properties, compare listings, submit enquiries, and schedule site visits without exposing personal contact details in chat.</p>
+        </div>
+        <form class="auth-card" data-auth-form="signup">
+            <h2>Sign Up</h2>
+            <p>Password must include upper, lower, number, and special character.</p>
+            <div class="form-group">
+                <label>Name *</label>
+                <input name="name" autocomplete="name" required />
+            </div>
+            <div class="form-group">
+                <label>Mobile number *</label>
+                <input name="mobileNumber" autocomplete="tel" inputmode="tel" pattern="^(\+91[\-\s]?)?[0-9]{10}$" required />
+            </div>
+            <div class="form-group">
+                <label>Email *</label>
+                <input name="email" type="email" autocomplete="email" required />
+            </div>
+            <div class="form-group">
+                <label>Password *</label>
+                <input name="password" type="password" autocomplete="new-password" required />
+            </div>
+            <div class="form-group">
+                <label>Confirm password *</label>
+                <input name="confirmPassword" type="password" autocomplete="new-password" required />
+            </div>
+            <button type="submit" class="btn-primary auth-submit">Create Account</button>
+            <div class="auth-message" role="status"></div>
+            <div class="auth-alt">Already registered? <a asp-controller="Home" asp-action="SignIn">Sign in</a></div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/auth-pages.js" asp-append-version="true"></script>
+}

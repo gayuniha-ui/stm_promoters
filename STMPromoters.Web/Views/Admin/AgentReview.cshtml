@@ -1,0 +1,114 @@
+@model AgentRegistration
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Agent details";
+    var assignedProperties = ViewBag.AssignedProperties as IReadOnlyList<PostAdSubmission> ?? Array.Empty<PostAdSubmission>();
+    var returnUrl = Context.Request.Path.ToString() + Context.Request.QueryString.ToString();
+}
+
+<div class="admin-heading">
+    <div>
+        <a asp-action="Agents" class="back-link">Back to agents</a>
+        <h1>@Model.Name</h1>
+        <p>Review registration details, update status, and check assigned properties.</p>
+    </div>
+    <div class="heading-actions">
+        <span class="status @Model.Status.ToLowerInvariant() large">@Model.Status</span>
+        <a asp-action="EditAgent" asp-route-id="@Model.Id" class="admin-btn">Edit</a>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <dl class="detail-list">
+        <dt>Name</dt>
+        <dd>@Model.Name</dd>
+        <dt>Phone</dt>
+        <dd><a href="tel:@Model.Phone">@Model.Phone</a></dd>
+        <dt>Email</dt>
+        <dd><a href="mailto:@Model.Email">@Model.Email</a></dd>
+        <dt>Agent type</dt>
+        <dd>@Model.AgentType</dd>
+        <dt>Specialization</dt>
+        <dd>@Model.PropertySpecialization</dd>
+        <dt>Agency</dt>
+        <dd>@(string.IsNullOrWhiteSpace(Model.AgencyName) ? "Not provided" : Model.AgencyName)</dd>
+        <dt>Experience</dt>
+        <dd>@(Model.ExperienceYears.HasValue ? $"{Model.ExperienceYears} years" : "Not provided")</dd>
+        <dt>Service area</dt>
+        <dd>@Model.ServiceArea</dd>
+        <dt>RERA number</dt>
+        <dd>@(string.IsNullOrWhiteSpace(Model.ReraNumber) ? "Not provided" : Model.ReraNumber)</dd>
+        <dt>Linked user</dt>
+        <dd>@(Model.UserId.HasValue ? Model.UserId.ToString() : "Not linked")</dd>
+        <dt>Submitted</dt>
+        <dd>@Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</dd>
+        <dt>Message</dt>
+        <dd class="description-text">@(string.IsNullOrWhiteSpace(Model.Message) ? "No message provided." : Model.Message)</dd>
+    </dl>
+
+    <div class="action-panel">
+        <h2>Approval</h2>
+        <div class="admin-row-actions">
+            @if (Model.Status != "Approved")
+            {
+                <form asp-action="ApproveAgent" asp-route-id="@Model.Id" method="post">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button class="admin-btn success" type="submit">Approve agent</button>
+                </form>
+            }
+            @if (Model.Status != "Pending")
+            {
+                <form asp-action="MarkAgentPending" asp-route-id="@Model.Id" method="post">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button class="admin-btn" type="submit">Mark pending</button>
+                </form>
+            }
+            @if (Model.Status != "Rejected")
+            {
+                <form asp-action="RejectAgent" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Reject this agent registration?');">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button class="admin-btn danger" type="submit">Reject</button>
+                </form>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="admin-panel">
+    <h2>Assigned properties</h2>
+    @if (assignedProperties.Count == 0)
+    {
+        <p class="empty-state">No properties are assigned to this agent yet.</p>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Property</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Views</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var property in assignedProperties)
+                {
+                    <tr>
+                        <td>
+                            <strong>@property.Title</strong>
+                            <small>@property.PropertyType - @property.Price</small>
+                        </td>
+                        <td>@property.Location</td>
+                        <td><span class="status @property.Status.ToLowerInvariant()">@property.Status</span></td>
+                        <td>@property.ViewCount</td>
+                        <td><a asp-action="Review" asp-route-id="@property.Id" class="admin-btn small">View</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

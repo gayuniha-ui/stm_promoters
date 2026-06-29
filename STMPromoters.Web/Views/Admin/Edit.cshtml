@@ -47,15 +47,30 @@
     <h2>Property basics</h2>
     <div class="admin-form-grid">
         <div class="wide">
-            <label asp-for="AssignedAgentId">Assigned agent</label>
-            <select asp-for="AssignedAgentId">
-                <option value="">Managed by STM Promoters</option>
+            <label>Assigned approved agents</label>
+            <div class="admin-agent-select-list">
                 @foreach (var agent in (ViewBag.Agents as IEnumerable<AgentRegistration> ?? []))
                 {
+                    var isChecked = Model.AssignedAgentIds.Contains(agent.Id);
+                    <label class="admin-agent-option">
+                        <input type="checkbox" name="AssignedAgentIds" value="@agent.Id" checked="@isChecked" />
+                        <span>
+                            <strong>@agent.Name</strong>
+                            <small>@(agent.AgencyName ?? agent.AgentType) - @agent.ServiceArea</small>
+                        </span>
+                    </label>
+                }
+                    @*
                     <option value="@agent.Id">@agent.Name — @(agent.AgencyName ?? agent.AgentType) (@agent.Status)</option>
                 }
-            </select>
-            <span asp-validation-for="AssignedAgentId"></span>
+            *@
+            </div>
+            @if (!((ViewBag.Agents as IEnumerable<AgentRegistration>) ?? []).Any())
+            {
+                <p class="empty-state">No approved agents available. Approve an agent before assigning.</p>
+            }
+            <span class="admin-help">Only approved agents are listed. Agents with matching service area are shown first.</span>
+            <span asp-validation-for="AssignedAgentIds"></span>
         </div>
         <div><label asp-for="AdType">Ad type *</label><input asp-for="AdType" /><span asp-validation-for="AdType"></span></div>
         <div><label asp-for="PropertyType">Property category *</label><input asp-for="PropertyType" /><span asp-validation-for="PropertyType"></span></div>

@@ -7,6 +7,8 @@ public class AgentRegistration
     [Key]
     public Guid Id { get; set; } = Guid.NewGuid();
 
+    public Guid? UserId { get; set; }
+
     [Required, StringLength(150)]
     [Display(Name = "Full name")]
     public string Name { get; set; } = string.Empty;
@@ -54,4 +56,6 @@ public class AgentRegistration
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<PostAdSubmission> AssignedProperties { get; set; } = [];
+
+    public ICollection<PropertyAgentAssignment> PropertyAssignments { get; set; } = [];
 }

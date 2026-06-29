@@ -6,4 +6,5 @@ public class AdminEditPropertyViewModel : PostAdSubmissionViewModel
     public string? AmenitiesText { get; set; }
     public int ImagesCount { get; set; }
     public Guid? AssignedAgentId { get; set; }
+    public List<Guid> AssignedAgentIds { get; set; } = [];
 }

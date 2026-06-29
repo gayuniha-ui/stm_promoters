@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Http.Features;
 using STMPromoters.Web.Data;
 using STMPromoters.Web.Models;
+using STMPromoters.Web.Services;
 
 LoadDotEnv(Directory.GetCurrentDirectory());
 LoadDotEnv(Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..")));
@@ -39,6 +40,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.SlidingExpiration = true;
     });
 builder.Services.AddScoped<IPasswordHasher<AdminAccount>, PasswordHasher<AdminAccount>>();
+builder.Services.AddScoped<UserAuthService>();
+builder.Services.AddScoped<EmailOtpSender>();
+builder.Services.AddSingleton<InMemoryRateLimiter>();
 builder.Services.AddHttpClient("SemanticSearch", client =>
 {
     var semanticBaseUrl = builder.Configuration["SemanticSearch:BaseUrl"];
@@ -90,6 +94,7 @@ if (databaseSection.GetValue<bool>("InitializeOnStartup"))
         db.Database.ExecuteSqlRaw(@"
             CREATE TABLE IF NOT EXISTS postadsubmissions (
                 id uuid PRIMARY KEY,
+                userid uuid,
                 name varchar(150) NOT NULL,
                 phone varchar(30) NOT NULL,
                 email varchar(250),
@@ -129,6 +134,7 @@ if (databaseSection.GetValue<bool>("InitializeOnStartup"))
                 consent boolean,
                 imagescount integer,
                 status varchar(30) NOT NULL,
+                reviewcomment varchar(1000),
                 viewcount integer NOT NULL DEFAULT 0,
                 approvedat timestamptz,
                 soldat timestamptz,
@@ -145,6 +151,7 @@ if (databaseSection.GetValue<bool>("InitializeOnStartup"))
         db.Database.ExecuteSqlRaw(@"
             CREATE TABLE IF NOT EXISTS agentregistrations (
                 id uuid PRIMARY KEY,
+                userid uuid,
                 name varchar(150) NOT NULL,
                 phone varchar(30) NOT NULL,
                 email varchar(250) NOT NULL,
@@ -160,6 +167,158 @@ if (databaseSection.GetValue<bool>("InitializeOnStartup"))
                 createdat timestamptz NOT NULL DEFAULT now()
             );
             ALTER TABLE agentregistrations ADD COLUMN IF NOT EXISTS propertyspecialization varchar(100) NOT NULL DEFAULT 'General Real Estate';
+        ");
+        db.Database.ExecuteSqlRaw(@"
+            CREATE TABLE IF NOT EXISTS users (
+                id uuid PRIMARY KEY,
+                name varchar(150) NOT NULL,
+                mobilenumber varchar(30) NOT NULL,
+                email varchar(250) NOT NULL,
+                passwordhash text NOT NULL,
+                profileimage varchar(500),
+                usertype varchar(30) NOT NULL DEFAULT 'Buyer',
+                accountstatus varchar(30) NOT NULL DEFAULT 'Active',
+                emailverified boolean NOT NULL DEFAULT true,
+                failedloginattempts integer NOT NULL DEFAULT 0,
+                lockoutuntil timestamptz,
+                lastloginat timestamptz,
+                deleterequestedat timestamptz,
+                createdat timestamptz NOT NULL DEFAULT now(),
+                updatedat timestamptz NOT NULL DEFAULT now()
+            );
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS name varchar(150) NOT NULL DEFAULT '';
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS mobilenumber varchar(30);
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS email varchar(250) NOT NULL DEFAULT '';
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS passwordhash text;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS profileimage varchar(500);
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS usertype varchar(30) NOT NULL DEFAULT 'Buyer';
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS accountstatus varchar(30) NOT NULL DEFAULT 'Active';
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS emailverified boolean NOT NULL DEFAULT true;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS failedloginattempts integer NOT NULL DEFAULT 0;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS lockoutuntil timestamptz;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS lastloginat timestamptz;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS deleterequestedat timestamptz;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS createdat timestamptz NOT NULL DEFAULT now();
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS updatedat timestamptz NOT NULL DEFAULT now();
+            CREATE INDEX IF NOT EXISTS ix_users_mobilenumber ON users (mobilenumber);
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_users_mobilenumber ON users (mobilenumber)
+                WHERE mobilenumber IS NOT NULL AND btrim(mobilenumber) <> '';
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users (email);
+
+            CREATE TABLE IF NOT EXISTS email_otps (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                email varchar(250) NOT NULL,
+                otphash text NOT NULL,
+                purpose varchar(40) NOT NULL,
+                expiresat timestamptz NOT NULL,
+                attempts integer NOT NULL DEFAULT 0,
+                resendcount integer NOT NULL DEFAULT 0,
+                lastsentat timestamptz,
+                verifiedat timestamptz,
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_email_otps_userid ON email_otps (userid);
+            CREATE INDEX IF NOT EXISTS ix_email_otps_email ON email_otps (email);
+            CREATE INDEX IF NOT EXISTS ix_email_otps_purpose ON email_otps (purpose);
+            CREATE INDEX IF NOT EXISTS ix_email_otps_expiresat ON email_otps (expiresat);
+
+            CREATE TABLE IF NOT EXISTS user_roles (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                rolename varchar(40) NOT NULL,
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_user_roles_user_role ON user_roles (userid, rolename);
+
+            CREATE TABLE IF NOT EXISTS user_auth_tokens (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                refreshtokenhash text NOT NULL,
+                accesstokenid varchar(100) NOT NULL,
+                expiresat timestamptz NOT NULL,
+                revokedat timestamptz,
+                lastusedat timestamptz,
+                deviceinfo varchar(250),
+                ipaddress varchar(64),
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_user_auth_tokens_refresh ON user_auth_tokens (refreshtokenhash);
+            CREATE INDEX IF NOT EXISTS ix_user_auth_tokens_userid ON user_auth_tokens (userid);
+            CREATE INDEX IF NOT EXISTS ix_user_auth_tokens_accesstokenid ON user_auth_tokens (accesstokenid);
+
+            CREATE TABLE IF NOT EXISTS user_mobile_otps (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                otphash text NOT NULL,
+                expiresat timestamptz NOT NULL,
+                attempts integer NOT NULL DEFAULT 0,
+                resendcount integer NOT NULL DEFAULT 0,
+                createdat timestamptz NOT NULL DEFAULT now(),
+                verifiedat timestamptz
+            );
+            CREATE INDEX IF NOT EXISTS ix_user_mobile_otps_userid ON user_mobile_otps (userid);
+            CREATE INDEX IF NOT EXISTS ix_user_mobile_otps_expiresat ON user_mobile_otps (expiresat);
+
+            CREATE TABLE IF NOT EXISTS user_watchlist (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                propertyid uuid NOT NULL REFERENCES postadsubmissions(id) ON DELETE CASCADE,
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_user_watchlist_user_property ON user_watchlist (userid, propertyid);
+
+            CREATE TABLE IF NOT EXISTS recently_viewed_properties (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                propertyid uuid NOT NULL REFERENCES postadsubmissions(id) ON DELETE CASCADE,
+                viewedat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_recently_viewed_user_property ON recently_viewed_properties (userid, propertyid);
+            CREATE INDEX IF NOT EXISTS ix_recently_viewed_viewedat ON recently_viewed_properties (viewedat DESC);
+
+            CREATE TABLE IF NOT EXISTS property_enquiries (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                propertyid uuid NOT NULL REFERENCES postadsubmissions(id) ON DELETE CASCADE,
+                message varchar(1000),
+                status varchar(30) NOT NULL DEFAULT 'Submitted',
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_property_enquiries_userid ON property_enquiries (userid);
+            CREATE INDEX IF NOT EXISTS ix_property_enquiries_propertyid ON property_enquiries (propertyid);
+
+            CREATE TABLE IF NOT EXISTS site_visit_requests (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                propertyid uuid NOT NULL REFERENCES postadsubmissions(id) ON DELETE CASCADE,
+                preferredat timestamptz,
+                message varchar(1000),
+                status varchar(30) NOT NULL DEFAULT 'Requested',
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_site_visit_requests_userid ON site_visit_requests (userid);
+            CREATE INDEX IF NOT EXISTS ix_site_visit_requests_propertyid ON site_visit_requests (propertyid);
+
+            CREATE TABLE IF NOT EXISTS property_comparisons (
+                id uuid PRIMARY KEY,
+                userid uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                propertyidscsv varchar(1000) NOT NULL,
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_property_comparisons_userid ON property_comparisons (userid);
+
+            CREATE TABLE IF NOT EXISTS security_audit_logs (
+                id uuid PRIMARY KEY,
+                userid uuid,
+                eventtype varchar(80) NOT NULL,
+                details varchar(500),
+                ipaddress varchar(64),
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX IF NOT EXISTS ix_security_audit_logs_userid ON security_audit_logs (userid);
+            CREATE INDEX IF NOT EXISTS ix_security_audit_logs_eventtype ON security_audit_logs (eventtype);
+            CREATE INDEX IF NOT EXISTS ix_security_audit_logs_createdat ON security_audit_logs (createdat DESC);
         ");
         // Ensure images table exists (idempotent) using lowercase identifiers
         db.Database.ExecuteSqlRaw(@"
@@ -180,11 +339,24 @@ if (databaseSection.GetValue<bool>("InitializeOnStartup"))
         {
             db.Database.ExecuteSqlRaw(@"
                 ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS createdat timestamptz DEFAULT now();
+                ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS userid uuid;
                 ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS viewcount integer NOT NULL DEFAULT 0;
                 ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS approvedat timestamptz;
                 ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS soldat timestamptz;
                 ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS priceamount numeric(18,2);
                 ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS assignedagentid uuid;
+                ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS reviewcomment varchar(1000);
+                ALTER TABLE agentregistrations ADD COLUMN IF NOT EXISTS userid uuid;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS emailverified boolean NOT NULL DEFAULT false;
+                ALTER TABLE users ADD COLUMN IF NOT EXISTS updatedat timestamptz NOT NULL DEFAULT now();
+                UPDATE users SET accountstatus = 'Active' WHERE accountstatus = 'PendingEmailVerification' AND emailverified = true;
+                ALTER TABLE users ALTER COLUMN accountstatus SET DEFAULT 'Active';
+                ALTER TABLE users ALTER COLUMN emailverified SET DEFAULT true;
+                DROP INDEX IF EXISTS ux_users_username;
+                DROP INDEX IF EXISTS ux_users_googleaccountid;
+                CREATE INDEX IF NOT EXISTS ix_users_mobilenumber ON users (mobilenumber);
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_users_mobilenumber ON users (mobilenumber)
+                    WHERE mobilenumber IS NOT NULL AND btrim(mobilenumber) <> '';
                 UPDATE postadsubmissions
                 SET priceamount = CASE
                     WHEN lower(price) ~ '(cr|crore)' THEN
@@ -203,6 +375,8 @@ if (databaseSection.GetValue<bool>("InitializeOnStartup"))
                   );
                 CREATE INDEX IF NOT EXISTS ix_postadsubmissions_status_createdat
                     ON postadsubmissions (status, createdat DESC);
+                CREATE INDEX IF NOT EXISTS ix_postadsubmissions_userid
+                    ON postadsubmissions (userid);
                 CREATE INDEX IF NOT EXISTS ix_postadsubmissions_status_approvedat
                     ON postadsubmissions (status, approvedat DESC);
                 CREATE INDEX IF NOT EXISTS ix_postad_images_submission_index
@@ -217,6 +391,8 @@ if (databaseSection.GetValue<bool>("InitializeOnStartup"))
                     ON postadsubmissions (status, viewcount DESC);
                 CREATE INDEX IF NOT EXISTS ix_agentregistrations_status_createdat
                     ON agentregistrations (status, createdat DESC);
+                CREATE INDEX IF NOT EXISTS ix_agentregistrations_userid
+                    ON agentregistrations (userid);
                 CREATE INDEX IF NOT EXISTS ix_postadsubmissions_assignedagentid
                     ON postadsubmissions (assignedagentid);
                 DO $$

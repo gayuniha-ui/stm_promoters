@@ -7,6 +7,7 @@
     int? selectedBedrooms = ViewBag.Bedrooms as int?;
     var locations = new[]
     {
+        "Coimbatore",
         "Saravanampatty", "Ganapathy", "Peelamedu", "Singanallur", "RS Puram", "Vadavalli", "Kalapatti",
         "Sulur", "Thudiyalur", "Ondipudur", "Gandhipuram", "Saibaba Colony", "Race Course", "Ramanathapuram",
         "Ukkadam", "Town Hall", "Kuniyamuthur", "Kovaipudur", "Podanur", "Sundarapuram", "Kurichi",
@@ -24,9 +25,11 @@
     var selectedLocations = ViewBag.Location as string[] ?? [];
     decimal? minPrice = ViewBag.MinPrice as decimal?;
     decimal? maxPrice = ViewBag.MaxPrice as decimal?;
-    string? approved = ViewBag.Approved as string;
     string? facing = ViewBag.Facing as string;
     string? sortBy = ViewBag.SortBy as string;
+    var bedroomPropertyTypes = new[] { "House", "Villa", "Apartment" };
+    var showBedroomFilter = !string.IsNullOrWhiteSpace(propertyType)
+        && bedroomPropertyTypes.Any(x => propertyType.Contains(x, StringComparison.OrdinalIgnoreCase));
 
     string RemoveFilterUrl(string filterName, string? removedLocation = null)
     {
@@ -54,8 +57,7 @@
         }
         Add("minPrice", filterName == "price" ? null : minPrice);
         Add("maxPrice", filterName == "price" ? null : maxPrice);
-        Add("bedrooms", filterName == "bedrooms" ? null : selectedBedrooms);
-        Add("approved", filterName == "approved" ? null : approved);
+        Add("bedrooms", filterName == "bedrooms" || !showBedroomFilter ? null : selectedBedrooms);
         Add("facing", filterName == "facing" ? null : facing);
         Add("sortBy", sortBy);
         return $"{Url.Action("PropertyList")}?{string.Join("&", query)}";
@@ -79,8 +81,7 @@
             Add("location", selectedLocation);
         Add("minPrice", minPrice);
         Add("maxPrice", maxPrice);
-        Add("bedrooms", selectedBedrooms);
-        Add("approved", approved);
+        Add("bedrooms", showBedroomFilter ? selectedBedrooms : null);
         Add("facing", facing);
         Add("sortBy", sortBy);
         return $"{Url.Action("PropertyList")}?{string.Join("&", query)}";
@@ -92,10 +93,8 @@
         || selectedLocations.Length > 0
         || minPrice.HasValue
         || maxPrice.HasValue
-        || selectedBedrooms.HasValue
-        || !string.IsNullOrWhiteSpace(approved)
+        || (showBedroomFilter && selectedBedrooms.HasValue)
         || !string.IsNullOrWhiteSpace(facing);
-
     var requestBaseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
     var configuration = Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration;
     var configuredSiteUrl = configuration?["Seo:SiteUrl"]?.TrimEnd('/');
@@ -139,7 +138,7 @@
 
 <div class="topbar">
     <div class="container topbar-inner">
-        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
         <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
     </div>
 </div>
@@ -154,7 +153,8 @@
                 <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList" class="active">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+                <li><a asp-controller="Home" asp-action="SignIn" class="nav-auth">Sign In</a></li>
+                <li><a asp-controller="Home" asp-action="SignUp" class="nav-auth nav-auth-primary">Sign Up</a></li>
             </ul>
         </nav>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
@@ -218,70 +218,71 @@
                 <i class="fas fa-sliders-h"></i>
             </button>
             <div class="filter-body">
-                <div class="filter-section">
+                <div class="filter-section mb-filter-section" data-filter-section="transaction">
                     <div class="filter-section-title">Transaction</div>
-                    <div class="checkbox-group" data-single-filter>
+                    <div class="checkbox-group filter-chip-group" data-single-filter>
                         @foreach (var option in formOptions.AdTypes)
                         {
-                            <label><input type="checkbox" name="transaction" value="@option" checked="@(ViewBag.Transaction == option)"> @option</label>
+                            <label><input type="checkbox" name="transaction" value="@option" checked="@(ViewBag.Transaction == option)"> <span>@option</span></label>
                         }
                     </div>
                 </div>
-                <div class="filter-section">
+                <div class="filter-section mb-filter-section" data-filter-section="propertyType">
                     <div class="filter-section-title">Property Type</div>
-                    <div class="checkbox-group" data-single-filter>
+                    <div class="checkbox-group filter-chip-group" data-single-filter>
                         @foreach (var option in formOptions.PropertyCategories)
                         {
-                            <label><input type="checkbox" name="propertyType" value="@option" checked="@(ViewBag.PropertyType == option)"> @option</label>
+                            <label><input type="checkbox" name="propertyType" value="@option" checked="@(ViewBag.PropertyType == option)"> <span>@option</span></label>
                         }
                     </div>
                 </div>
-                <div class="filter-section">
+                <div class="filter-section mb-filter-section">
                     <div class="filter-section-title">Budget Range (₹ Lakhs)</div>
+                    <div class="budget-presets" aria-label="Quick budget ranges">
+                        <button type="button" data-budget-min="" data-budget-max="25">Under 25L</button>
+                        <button type="button" data-budget-min="25" data-budget-max="50">25L - 50L</button>
+                        <button type="button" data-budget-min="50" data-budget-max="100">50L - 1Cr</button>
+                        <button type="button" data-budget-min="100" data-budget-max="">1Cr+</button>
+                    </div>
                     <div class="range-row">
                         <input type="number" name="minPrice" value="@ViewBag.MinPrice" min="0" placeholder="Min">
                         <input type="number" name="maxPrice" value="@ViewBag.MaxPrice" min="0" placeholder="Max">
                     </div>
                 </div>
-                <div class="filter-section">
-                    <div class="filter-section-title">Location</div>
-                    <select class="filter-location-list" name="location" multiple size="10" aria-label="Select one or more locations">
+                <div class="filter-section mb-filter-section">
+                    <div class="filter-section-title filter-location-heading">
+                        <span>Location</span>
+                    </div>
+                    <input type="search" class="filter-location-search" placeholder="Search area" aria-label="Search area options" data-location-search>
+                    <div class="checkbox-group filter-location-list" aria-label="Select Coimbatore areas">
                         @foreach (var option in locations)
                         {
-                            <option value="@option" selected="@(selectedLocations.Contains(option, StringComparer.OrdinalIgnoreCase))">@option</option>
+                            <label>
+                                <input type="checkbox" name="location" value="@option" checked="@(selectedLocations.Any(selected => string.Equals(selected, option, StringComparison.OrdinalIgnoreCase)))">
+                                <span>@option</span>
+                            </label>
                         }
-                    </select>
-                    <small class="filter-help">Hold Ctrl to select multiple areas.</small>
+                    </div>
                 </div>
-                <div class="filter-section">
+                <div class="filter-section mb-filter-section bedroom-filter-section @(showBedroomFilter ? null : "is-hidden")">
                     <div class="filter-section-title">Bedrooms</div>
-                    <div class="checkbox-group" data-single-filter>
-                        @foreach (var option in new[] { 2, 3, 4 })
+                    <div class="checkbox-group filter-chip-group compact" data-single-filter>
+                        @foreach (var option in new[] { 1, 2, 3, 4 })
                         {
-                            <label><input type="checkbox" name="bedrooms" value="@option" checked="@(selectedBedrooms == option)"> @option BHK</label>
+                            <label><input type="checkbox" name="bedrooms" value="@option" checked="@(selectedBedrooms == option)"> <span>@option BHK</span></label>
                         }
                     </div>
                 </div>
-                <div class="filter-section">
-                    <div class="filter-section-title">Approval</div>
-                    <div class="checkbox-group" data-single-filter>
-                        @foreach (var option in formOptions.ApprovalTypes)
-                        {
-                            <label><input type="checkbox" name="approved" value="@option" checked="@(ViewBag.Approved == option)"> @option</label>
-                        }
-                    </div>
-                </div>
-                <div class="filter-section">
+                <div class="filter-section mb-filter-section">
                     <div class="filter-section-title">Facing</div>
-                    <div class="checkbox-group" data-single-filter>
+                    <div class="checkbox-group filter-chip-group compact" data-single-filter>
                         @foreach (var option in formOptions.FacingOptions)
                         {
-                            <label><input type="checkbox" name="facing" value="@option" checked="@(ViewBag.Facing == option)"> @option</label>
+                            <label><input type="checkbox" name="facing" value="@option" checked="@(ViewBag.Facing == option)"> <span>@option</span></label>
                         }
                     </div>
                 </div>
-                <button class="btn-apply" type="submit">Apply Filters</button>
-                <a asp-action="PropertyList" class="btn-clear-filters property-filter-clear">Clear All Filters</a>
+                <a asp-action="PropertyList" class="btn-clear-filters property-filter-clear">Clear Filters</a>
             </div>
         </aside>
 
@@ -317,13 +318,9 @@
                                 : minPrice.HasValue ? $"Budget: from {minPrice:0.##}L" : $"Budget: up to {maxPrice:0.##}L";
                             <a class="active-filter-chip" href="@RemoveFilterUrl("price")"><span>@budgetText</span><b aria-hidden="true">x</b></a>
                         }
-                        @if (selectedBedrooms.HasValue)
+                        @if (showBedroomFilter && selectedBedrooms.HasValue)
                         {
                             <a class="active-filter-chip" href="@RemoveFilterUrl("bedrooms")"><span>@selectedBedrooms BHK</span><b aria-hidden="true">x</b></a>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(approved))
-                        {
-                            <a class="active-filter-chip" href="@RemoveFilterUrl("approved")"><span>@approved</span><b aria-hidden="true">x</b></a>
                         }
                         @if (!string.IsNullOrWhiteSpace(facing))
                         {
@@ -373,6 +370,7 @@
                     <span class="prop-badge">@property.AdType</span>
                 </div>
                 </a>
+                <button type="button" class="watchlist-btn property-list-watchlist" data-watchlist-id="@property.Id" data-card-action hidden aria-label="Add to watchlist" title="Add to watchlist"><i class="far fa-heart"></i><span>Save</span></button>
                 <div class="prop-body">
                     @if (!string.IsNullOrWhiteSpace(property.Approval))
                     {
@@ -418,8 +416,24 @@
 
 @section Scripts {
     <script>
+        let propertyListAccessToken = localStorage.getItem('stm_access_token') || '';
+        let propertyListSavedIds = new Set();
         const propertyFilterForm = document.getElementById('propertyListFilters');
         let activeFilterRequest;
+
+        const isBedroomPropertyType = value => /house|villa|apartment/i.test(value || '');
+
+        const updateBedroomFilterVisibility = ({ clearWhenHidden = false } = {}) => {
+            const selectedType = propertyFilterForm.querySelector('input[name="propertyType"]:checked')?.value || '';
+            const bedroomSection = propertyFilterForm.querySelector('.bedroom-filter-section');
+            const show = isBedroomPropertyType(selectedType);
+            bedroomSection?.classList.toggle('is-hidden', !show);
+            if (!show && clearWhenHidden) {
+                propertyFilterForm.querySelectorAll('input[name="bedrooms"]').forEach(input => {
+                    input.checked = false;
+                });
+            }
+        };
 
         const syncFilterFormFromUrl = url => {
             const params = new URL(url, window.location.origin).searchParams;
@@ -433,17 +447,18 @@
             setValue('input[name="minPrice"]', params.get('minPrice'));
             setValue('input[name="maxPrice"]', params.get('maxPrice'));
             setValue('select[name="sortBy"]', params.get('sortBy'));
-            const locationValues = params.getAll('location');
-            propertyFilterForm.querySelectorAll('select[name="location"] option').forEach(option => {
-                option.selected = locationValues.includes(option.value);
+            const locationValues = params.getAll('location').map(value => value.toLowerCase());
+            propertyFilterForm.querySelectorAll('input[name="location"]').forEach(input => {
+                input.checked = locationValues.includes(input.value.toLowerCase());
             });
 
-            ['transaction', 'propertyType', 'bedrooms', 'approved', 'facing'].forEach(name => {
+            ['transaction', 'propertyType', 'bedrooms', 'facing'].forEach(name => {
                 const value = params.get(name) || '';
                 propertyFilterForm.querySelectorAll(`input[name="${name}"]`).forEach(input => {
                     input.checked = value !== '' && input.value === value;
                 });
             });
+            updateBedroomFilterVisibility({ clearWhenHidden: true });
         };
 
         const refreshPropertyPanelFromUrl = async (url, { scroll = false } = {}) => {
@@ -464,6 +479,7 @@
                 if (!updatedPanel) throw new Error('Property results were not found');
                 panel.innerHTML = updatedPanel.innerHTML;
                 syncFilterFormFromUrl(url);
+                syncPropertyListWatchlistButtons();
                 window.history.replaceState({}, '', url);
                 if (scroll) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } catch (error) {
@@ -546,6 +562,7 @@
                 const updatedError = page.querySelector('.semantic-search-error');
                 showSemanticError(updatedError?.textContent?.trim() || '');
                 syncAiQueryIntoFilters(aiQuery.value.trim());
+                syncPropertyListWatchlistButtons();
                 window.history.replaceState({}, '', url);
                 panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
             } catch (error) {
@@ -579,14 +596,29 @@
             button.querySelector('span').textContent = 'Searching vectors…';
         });
 
+        document.querySelectorAll('[data-budget-min][data-budget-max]').forEach(button => {
+            button.addEventListener('click', () => {
+                const minInput = propertyFilterForm.querySelector('input[name="minPrice"]');
+                const maxInput = propertyFilterForm.querySelector('input[name="maxPrice"]');
+                minInput.value = button.dataset.budgetMin || '';
+                maxInput.value = button.dataset.budgetMax || '';
+                refreshPropertyCards();
+            });
+        });
+
         document.querySelectorAll('#propertyListFilters [data-single-filter]').forEach(group => {
             group.addEventListener('change', event => {
                 if (!event.target.matches('input[type="checkbox"]') || !event.target.checked) return;
                 group.querySelectorAll('input[type="checkbox"]').forEach(input => {
                     if (input !== event.target) input.checked = false;
                 });
+                if (event.target.name === 'propertyType') {
+                    updateBedroomFilterVisibility({ clearWhenHidden: true });
+                }
             });
         });
+
+        updateBedroomFilterVisibility();
 
         document.querySelectorAll('#propertyListFilters input[type="checkbox"]').forEach(input => {
             input.addEventListener('change', () => {
@@ -594,16 +626,27 @@
             });
         });
 
-        document.querySelectorAll('#propertyListFilters input[type="number"], #propertyListFilters select[name="location"]').forEach(input => {
+        document.querySelectorAll('#propertyListFilters input[type="number"]').forEach(input => {
             input.addEventListener('change', refreshPropertyCards);
         });
+
+        const filterLocationOptions = () => {
+            const searchInput = propertyFilterForm.querySelector('[data-location-search]');
+            const term = (searchInput?.value || '').trim().toLowerCase();
+            propertyFilterForm.querySelectorAll('.filter-location-list label').forEach(label => {
+                const text = label.textContent.trim().toLowerCase();
+                label.classList.toggle('is-hidden', term !== '' && !text.includes(term));
+            });
+        };
+
+        propertyFilterForm.querySelector('[data-location-search]')?.addEventListener('input', filterLocationOptions);
 
         propertyFilterForm.addEventListener('change', event => {
             if (event.target.matches('select[name="sortBy"]')) refreshPropertyCards();
         });
 
         propertyFilterForm.addEventListener('click', event => {
-            const filterLink = event.target.closest('.active-filter-chip, .active-filter-clear');
+            const filterLink = event.target.closest('.active-filter-chip, .active-filter-clear, .property-filter-clear');
             if (filterLink) {
                 event.preventDefault();
                 refreshPropertyPanelFromUrl(filterLink.href, { scroll: false });
@@ -624,6 +667,125 @@
                 window.location.href = card.dataset.cardUrl;
             }
         });
+
+        const normalizePropertyId = id => String(id || '');
+
+        const setPropertyListWatchlistState = (id, saved) => {
+            const cleanId = normalizePropertyId(id);
+            if (saved) propertyListSavedIds.add(cleanId);
+            else propertyListSavedIds.delete(cleanId);
+
+            document.querySelectorAll(`[data-watchlist-id="${CSS.escape(cleanId)}"]`).forEach(button => {
+                button.classList.toggle('saved', saved);
+                button.setAttribute('aria-label', saved ? 'Remove from watchlist' : 'Add to watchlist');
+                button.setAttribute('title', saved ? 'Saved in watchlist' : 'Add to watchlist');
+                button.innerHTML = `<i class="${saved ? 'fas' : 'far'} fa-heart"></i><span>${saved ? 'Saved' : 'Save'}</span>`;
+            });
+        };
+
+        const syncPropertyListWatchlistButtons = () => {
+            document.querySelectorAll('.property-list-watchlist').forEach(button => {
+                if (!propertyListAccessToken) {
+                    button.hidden = true;
+                    return;
+                }
+
+                button.hidden = false;
+                const id = normalizePropertyId(button.dataset.watchlistId);
+                setPropertyListWatchlistState(id, propertyListSavedIds.has(id));
+            });
+        };
+
+        const loadPropertyListWatchlist = async () => {
+            propertyListAccessToken = await getValidPropertyListAccessToken();
+            if (!propertyListAccessToken) {
+                syncPropertyListWatchlistButtons();
+                return;
+            }
+
+            try {
+                const response = await fetch('/user/watchlist', {
+                    headers: { Authorization: `Bearer ${propertyListAccessToken}` }
+                });
+                if (!response.ok) throw new Error('Unable to load watchlist');
+                const items = await response.json();
+                propertyListSavedIds = new Set((Array.isArray(items) ? items : []).map(item => normalizePropertyId(item.id || item.Id)));
+            } catch (_) {
+                propertyListSavedIds = new Set();
+            }
+
+            syncPropertyListWatchlistButtons();
+        };
+
+        window.togglePropertyListWatchlist = async (id, event) => {
+            event?.preventDefault();
+            event?.stopPropagation();
+
+            propertyListAccessToken = await getValidPropertyListAccessToken();
+            if (!propertyListAccessToken) {
+                window.location.href = `/signin?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+                return;
+            }
+
+            const cleanId = normalizePropertyId(id);
+            const wasSaved = propertyListSavedIds.has(cleanId);
+            setPropertyListWatchlistState(cleanId, !wasSaved);
+
+            try {
+                const response = await fetch(`/properties/${encodeURIComponent(cleanId)}/watchlist`, {
+                    method: wasSaved ? 'DELETE' : 'POST',
+                    headers: { Authorization: `Bearer ${propertyListAccessToken}` }
+                });
+
+                if (response.status === 401) {
+                    const refreshed = await refreshPropertyListAccessToken();
+                    if (refreshed) return window.togglePropertyListWatchlist(id, event);
+                    return redirectPropertyListToSignIn();
+                }
+
+                if (!response.ok) throw new Error('Watchlist update failed');
+            } catch (_) {
+                setPropertyListWatchlistState(cleanId, wasSaved);
+            }
+        };
+
+        const getValidPropertyListAccessToken = async () => {
+            return localStorage.getItem('stm_access_token') || await refreshPropertyListAccessToken();
+        };
+
+        const refreshPropertyListAccessToken = async () => {
+            const refreshToken = localStorage.getItem('stm_refresh_token');
+            if (!refreshToken) return '';
+
+            try {
+                const response = await fetch('/auth/refresh-token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refreshToken })
+                });
+                if (!response.ok) return '';
+                const data = await response.json();
+                localStorage.setItem('stm_access_token', data.accessToken || '');
+                localStorage.setItem('stm_refresh_token', data.refreshToken || refreshToken);
+                if (data.user) localStorage.setItem('stm_user', JSON.stringify(data.user));
+                propertyListAccessToken = data.accessToken || '';
+                return propertyListAccessToken;
+            } catch (_) {
+                return '';
+            }
+        };
+
+        const redirectPropertyListToSignIn = () => {
+            window.location.href = `/signin?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+        };
+
+        propertyFilterForm.addEventListener('click', event => {
+            const button = event.target.closest('.property-list-watchlist');
+            if (!button) return;
+            window.togglePropertyListWatchlist(button.dataset.watchlistId, event);
+        });
+
+        loadPropertyListWatchlist();
     </script>
 }
 
@@ -645,13 +807,12 @@
                 <li><a asp-controller="Home" asp-action="PostAd">Buy / Sell</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>
         <div class="footer-contact">
             <h4>Contact Details</h4>
             <p><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035.</p>
-            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-phone"></i> +91 9442868876</p>
             <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
         </div>
     </div>

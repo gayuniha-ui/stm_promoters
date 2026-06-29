@@ -15,26 +15,76 @@ using System.Text.Json.Serialization;
 using System.Xml.Linq;
 using System.Net.Http.Json;
 using STMPromoters.Web.Utilities;
+using STMPromoters.Web.Services;
 
 namespace STMPromoters.Web.Controllers;
 
 public class HomeController : Controller
 {
+    private const string ContactProtectedReply = "Contact details are protected for privacy. Please click the Contact Owner or Schedule Site Visit button. Our team will assist you.";
+    private const string PropertyOnlyReply = "I can help only with property-related enquiries. Please ask about property location, price, type, amenities, approval, or site visit.";
+
+    private static readonly string[] PropertyIntentTerms =
+    [
+        "property", "properties", "plot", "plots", "land", "site", "villa", "house", "home", "flat", "apartment",
+        "commercial", "office", "shop", "warehouse", "farm", "agricultural", "real estate", "buy", "sell", "rent",
+        "lease", "price", "cost", "budget", "rate", "lakh", "lakhs", "crore", "location", "area", "sqft", "cent",
+        "cents", "acre", "bhk", "bedroom", "bathroom", "facing", "dtcp", "cmda", "approval", "approved", "amenity",
+        "amenities", "school", "schools", "hospital", "hospitals", "college", "colleges", "it park", "nearby",
+        "compare", "comparison", "visit", "schedule", "book", "growth", "appreciation", "future", "investment",
+        "scope", "roi", "returns", "demand", "development", "develop", "trend", "after 2 years", "saravanampatti", "keeranatham", "ganapathy",
+        "peelamedu", "singanallur", "sulur", "coimbatore"
+    ];
+
+    private static readonly string[] GreetingTerms =
+    [
+        "hi", "hello", "hey", "vanakkam", "good morning", "good afternoon", "good evening"
+    ];
+
+    private static readonly string[] ContactInfoTerms =
+    [
+        "phone", "mobile", "number", "contact", "call", "whatsapp", "email", "mail", "owner contact",
+        "owner phone", "owner number", "agent contact", "agent phone", "agent number", "broker contact",
+        "personal details", "aadhaar", "aadhar", "pan", "id proof", "bank", "payment", "upi", "account number",
+        "ifsc", "address proof"
+    ];
+
+    private static readonly string[] BlockedTopicTerms =
+    [
+        "politics", "political", "religion", "religious", "adult", "medical", "doctor", "medicine", "legal",
+        "lawyer", "court", "chatgpt", "joke", "recipe", "movie", "cricket", "weather", "news", "coding",
+        "programming", "homework"
+    ];
+
+    private static readonly Dictionary<string, string[]> ChatLocationAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["saravanampatti"] = ["saravanampatty", "saravanpatty", "saravanpatti", "saravanmpatti", "saeavanampatti", "saravanam patti"],
+        ["gandhipuram"] = ["gandipuram", "gandipurm", "gandhi puram"],
+        ["keeranatham"] = ["keeranathm", "keeranatham it park", "keeranatham layout"],
+        ["peelamedu"] = ["peelamadu", "peelamedu"],
+        ["singanallur"] = ["singanallor", "singanallur"],
+        ["vadavalli"] = ["vadavali", "vadavalli"],
+        ["thudiyalur"] = ["thudialur", "thudiyalur"]
+    };
+
     private readonly IConfiguration _configuration;
     private readonly AppDbContext _db;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<HomeController> _logger;
+    private readonly UserAuthService _userAuthService;
 
     public HomeController(
         IConfiguration configuration,
         AppDbContext db,
         IHttpClientFactory httpClientFactory,
-        ILogger<HomeController> logger)
+        ILogger<HomeController> logger,
+        UserAuthService userAuthService)
     {
         _configuration = configuration;
         _db = db;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
+        _userAuthService = userAuthService;
     }
 
     [HttpGet("/")]
@@ -82,6 +132,7 @@ public class HomeController : Controller
     [HttpGet("/sitemap.xml")]
     public async Task<IActionResult> SitemapXml()
     {
+        await EnsurePropertySubmissionSchemaAsync();
         XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
         var siteUrl = GetSiteUrl();
         var now = DateTime.UtcNow;
@@ -169,8 +220,11 @@ public class HomeController : Controller
         int page = 1,
         int limit = 9)
     {
+        await EnsurePropertySubmissionSchemaAsync();
         var query = _db.PostAdSubmissions.AsNoTracking()
             .Include(x => x.AssignedAgent)
+            .Include(x => x.AgentAssignments)
+                .ThenInclude(x => x.AgentRegistration)
             .Where(x => x.Status == "Approved");
 
         if (!string.IsNullOrWhiteSpace(type))
@@ -206,7 +260,7 @@ public class HomeController : Controller
         };
 
         page = Math.Max(page, 1);
-        limit = Math.Clamp(limit, 1, 24);
+        limit = Math.Clamp(limit, 1, 100);
         var total = await query.CountAsync();
         var records = await query.Skip((page - 1) * limit).Take(limit).ToListAsync();
         var properties = records.Select(ToPropertyDto).ToList();
@@ -216,8 +270,11 @@ public class HomeController : Controller
     [HttpGet("/api/properties/{id:guid}")]
     public async Task<IActionResult> ApprovedProperty(Guid id)
     {
+        await EnsurePropertySubmissionSchemaAsync();
         var property = await _db.PostAdSubmissions.AsNoTracking()
             .Include(x => x.AssignedAgent)
+            .Include(x => x.AgentAssignments)
+                .ThenInclude(x => x.AgentRegistration)
             .FirstOrDefaultAsync(x => x.Id == id && x.Status == "Approved");
 
         return property is null ? NotFound() : Json(ToPropertyDto(property));
@@ -238,6 +295,7 @@ public class HomeController : Controller
         string? sortBy = null,
         int page = 1)
     {
+        await EnsurePropertySubmissionSchemaAsync();
         var formOptions = _configuration
             .GetSection("PostAdForm")
             .Get<PostAdFormOptions>() ?? new PostAdFormOptions();
@@ -509,20 +567,65 @@ public class HomeController : Controller
         return View();
     }
 
+    [HttpGet("/signin")]
+    public IActionResult SignIn()
+    {
+        ViewData["Title"] = "Sign In";
+        ViewData["MetaDescription"] = "Sign in to STM Promoters to save properties, view recently viewed listings, submit enquiries, and schedule site visits.";
+        ViewData["CanonicalPath"] = "/signin";
+        return View();
+    }
+
+    [HttpGet("/signup")]
+    public IActionResult SignUp()
+    {
+        ViewData["Title"] = "Sign Up";
+        ViewData["MetaDescription"] = "Create an STM Promoters account to save properties, compare listings, submit enquiries, and schedule site visits.";
+        ViewData["CanonicalPath"] = "/signup";
+        return View();
+    }
+
+    [HttpGet("/profile")]
+    public IActionResult Profile()
+    {
+        ViewData["Title"] = "My Profile";
+        ViewData["MetaDescription"] = "Manage your STM Promoters profile, watchlist, enquiries, and account actions.";
+        ViewData["CanonicalPath"] = "/profile";
+        ViewData["Robots"] = "noindex, nofollow";
+        return View();
+    }
+
     [HttpGet("/agent-registration")]
     public IActionResult AgentRegistration()
     {
+        ViewBag.PostAdFormOptions = GetPostAdFormOptions();
         return View(new AgentRegistration());
     }
 
-    [HttpPost]
+    [HttpPost("/agent-registration")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AgentRegistration(AgentRegistration model)
     {
+        var currentUser = await _userAuthService.GetCurrentUserAsync(HttpContext);
+        if (currentUser is null)
+        {
+            if (Request.Headers.XRequestedWith == "XMLHttpRequest")
+                return Unauthorized(new { error = "Please sign in to register as an agent." });
+            return RedirectToAction(nameof(SignIn), new { returnUrl = Url.Action(nameof(AgentRegistration)) });
+        }
+
+        await EnsureAgentRegistrationSchemaAsync();
+
+        model.UserId = currentUser.Id;
+        if (string.IsNullOrWhiteSpace(model.Name)) model.Name = currentUser.Name;
+        if (string.IsNullOrWhiteSpace(model.Email)) model.Email = currentUser.Email;
+        if (string.IsNullOrWhiteSpace(model.Phone) && !string.IsNullOrWhiteSpace(currentUser.MobileNumber)) model.Phone = currentUser.MobileNumber;
+
         if (!ModelState.IsValid)
         {
             if (Request.Headers.XRequestedWith == "XMLHttpRequest")
                 return BadRequest(new { errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage) });
+            ViewBag.PostAdFormOptions = GetPostAdFormOptions();
             return View(model);
         }
 
@@ -539,8 +642,29 @@ public class HomeController : Controller
         model.Status = "Pending";
         model.CreatedAt = DateTime.UtcNow;
 
-        _db.AgentRegistrations.Add(model);
-        await _db.SaveChangesAsync();
+        try
+        {
+            _db.AgentRegistrations.Add(model);
+            await EnsureUserRoleAsync(currentUser.Id, "AgentPending");
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            if (Request.Headers.XRequestedWith == "XMLHttpRequest")
+                return StatusCode(StatusCodes.Status500InternalServerError, new { error = $"Unable to submit registration. Database error: {GetRootMessage(ex)}" });
+            ModelState.AddModelError(string.Empty, "Unable to submit registration. Please try again.");
+            ViewBag.PostAdFormOptions = GetPostAdFormOptions();
+            return View(model);
+        }
+        catch (Exception ex)
+        {
+            if (Request.Headers.XRequestedWith == "XMLHttpRequest")
+                return StatusCode(StatusCodes.Status500InternalServerError, new { error = $"Unable to submit registration. Server error: {GetRootMessage(ex)}" });
+            ModelState.AddModelError(string.Empty, "Unable to submit registration. Please try again.");
+            ViewBag.PostAdFormOptions = GetPostAdFormOptions();
+            return View(model);
+        }
+
         if (Request.Headers.XRequestedWith == "XMLHttpRequest")
             return Ok(new { success = true, message = "Registration submitted successfully. Our team will contact you shortly." });
         TempData["AgentRegistrationSuccess"] = "Registration submitted successfully. Our team will contact you shortly.";
@@ -550,9 +674,7 @@ public class HomeController : Controller
     [HttpGet("/post-free-property-ad")]
     public IActionResult PostAd()
     {
-        ViewBag.PostAdFormOptions = _configuration
-            .GetSection("PostAdForm")
-            .Get<PostAdFormOptions>() ?? new PostAdFormOptions();
+        ViewBag.PostAdFormOptions = GetPostAdFormOptions();
 
         return View();
     }
@@ -561,6 +683,12 @@ public class HomeController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitPostAd([FromForm] PostAdSubmissionViewModel model)
     {
+        var currentUser = await _userAuthService.GetCurrentUserAsync(HttpContext);
+        if (currentUser is null)
+        {
+            return Unauthorized(new { errors = new[] { "Please sign in to post a property ad." } });
+        }
+
         if (!ModelState.IsValid)
         {
             return BadRequest(new { errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage) });
@@ -603,6 +731,7 @@ public class HomeController : Controller
         {
             var submission = new PostAdSubmission
             {
+                UserId = currentUser.Id,
                 Name = model.Name.Trim(),
                 Phone = model.Phone.Trim(),
                 Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim(),
@@ -644,6 +773,7 @@ public class HomeController : Controller
             };
 
             _db.PostAdSubmissions.Add(submission);
+            await EnsureUserRoleAsync(currentUser.Id, IsOwnerLike(model.OwnerType) ? "Owner" : "Seller");
             await _db.SaveChangesAsync();
 
             var images = new List<PostAdImage>();
@@ -678,8 +808,11 @@ public class HomeController : Controller
     [HttpGet("/properties/{id:guid}")]
     public async Task<IActionResult> PropertyDetail(Guid id)
     {
+        await EnsurePropertySubmissionSchemaAsync();
         var property = await _db.PostAdSubmissions.AsNoTracking()
             .Include(x => x.AssignedAgent)
+            .Include(x => x.AgentAssignments)
+                .ThenInclude(x => x.AgentRegistration)
             .FirstOrDefaultAsync(x => x.Id == id && x.Status == "Approved");
         if (property is null) return NotFound();
 
@@ -784,10 +917,475 @@ public class HomeController : Controller
         return Json(tables);
     }
 
+    [HttpPost("/api/chat")]
+    public async Task<IActionResult> Chat([FromBody] ChatRequest request)
+    {
+        var message = request.Message?.Trim() ?? string.Empty;
+        var chatAction = GetChatAction(message);
+        if (chatAction != ChatAction.None)
+            return await HandleChatActionAsync(chatAction, message);
+
+        var safety = CheckChatSafety(message);
+
+        if (safety == ChatSafetyResult.ContactOrPersonalInfo)
+            return Ok(new ChatResponse(ContactProtectedReply, [], null));
+
+        if (safety == ChatSafetyResult.BlockedOrUnrelated)
+            return Ok(new ChatResponse(PropertyOnlyReply, [], null));
+
+        if (safety == ChatSafetyResult.Greeting)
+        {
+            return Ok(new ChatResponse(
+                "Hello. I can help you search STM Promoters properties by location, price, type, BHK, facing, approval, amenities, nearby facilities, comparison, or site visit.",
+                [],
+                Url.Action(nameof(PropertyList))));
+        }
+
+        var properties = await _db.PostAdSubmissions.AsNoTracking()
+            .Where(x => x.Status == "Approved")
+            .OrderByDescending(x => x.ApprovedAt ?? x.CreatedAt)
+            .Take(150)
+            .ToListAsync();
+
+        if (IsGrowthOutlookQuery(message))
+        {
+            var outlookMatches = RankChatProperties(properties, message)
+                .Take(5)
+                .Select(x => ToChatPropertyDto(x.Property))
+                .ToList();
+
+            return Ok(new ChatResponse(BuildGrowthOutlookReply(message, properties), outlookMatches, BuildPropertyListUrl(message)));
+        }
+
+        var matches = RankChatProperties(properties, message)
+            .Take(5)
+            .Select(x => ToChatPropertyDto(x.Property))
+            .ToList();
+
+        if (matches.Count == 0)
+        {
+            return Ok(new ChatResponse(
+                "I could not find an exact match in the current approved listings. You can ask by location, budget, property type, BHK, facing, approval, or nearby facilities.",
+                [],
+                BuildPropertyListUrl(message)));
+        }
+
+        var reply = matches.Count == 1
+            ? "I found 1 matching property. Please use View Details, Contact Owner, or Schedule Site Visit for the next step."
+            : $"I found {matches.Count} matching properties. Please use View Details, Contact Owner, or Schedule Site Visit for the next step.";
+
+        return Ok(new ChatResponse(reply, matches, BuildPropertyListUrl(message)));
+    }
+
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+
+    private ChatSafetyResult CheckChatSafety(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+            return ChatSafetyResult.BlockedOrUnrelated;
+
+        var normalized = NormalizeChatText(message);
+
+        if (Regex.IsMatch(message, @"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", RegexOptions.IgnoreCase)
+            || Regex.IsMatch(message, @"(?:\+?\d[\d\-\s]{7,}\d)")
+            || ContainsAnyTerm(normalized, ContactInfoTerms))
+            return ChatSafetyResult.ContactOrPersonalInfo;
+
+        if (ContainsAnyTerm(normalized, BlockedTopicTerms))
+            return ChatSafetyResult.BlockedOrUnrelated;
+
+        if (GreetingTerms.Any(term => normalized == term || normalized.StartsWith(term + " ", StringComparison.Ordinal)))
+            return ChatSafetyResult.Greeting;
+
+        return ContainsAnyTerm(normalized, PropertyIntentTerms)
+            ? ChatSafetyResult.Property
+            : ChatSafetyResult.BlockedOrUnrelated;
+    }
+
+    private async Task<IActionResult> HandleChatActionAsync(ChatAction action, string message)
+    {
+        var user = await _userAuthService.GetCurrentUserAsync(HttpContext);
+        if (user is null)
+        {
+            return Ok(new ChatResponse(
+                "Please login or signup to save properties, compare listings, contact owner, or schedule a site visit.",
+                [],
+                BuildPropertyListUrl(message)));
+        }
+
+        var properties = await _db.PostAdSubmissions.AsNoTracking()
+            .Where(x => x.Status == "Approved")
+            .OrderByDescending(x => x.ApprovedAt ?? x.CreatedAt)
+            .Take(150)
+            .ToListAsync();
+
+        var matches = RankChatProperties(properties, message).Take(5).Select(x => x.Property).ToList();
+        if (matches.Count == 0)
+        {
+            return Ok(new ChatResponse(
+                "Please choose a property first. You can search by location, price, type, BHK, facing, or approval, then use Save Property, Compare, Contact Owner, or Schedule Site Visit.",
+                [],
+                BuildPropertyListUrl(message)));
+        }
+
+        var first = matches[0];
+        var reply = action switch
+        {
+            ChatAction.Save => await SaveFromChatAsync(user.Id, first.Id),
+            ChatAction.Contact => await EnquiryFromChatAsync(user.Id, first.Id, "User requested owner contact from chatbot."),
+            ChatAction.ScheduleVisit => await SiteVisitFromChatAsync(user.Id, first.Id, "User requested site visit from chatbot."),
+            ChatAction.Compare => await CompareFromChatAsync(user.Id, matches.Select(x => x.Id).Take(5).ToArray()),
+            _ => "Please use the protected property action buttons."
+        };
+
+        return Ok(new ChatResponse(reply, matches.Take(5).Select(ToChatPropertyDto).ToList(), BuildPropertyListUrl(message)));
+    }
+
+    private async Task<string> SaveFromChatAsync(Guid userId, Guid propertyId)
+    {
+        if (!await _db.UserWatchlist.AnyAsync(x => x.UserId == userId && x.PropertyId == propertyId))
+            _db.UserWatchlist.Add(new UserWatchlistItem { UserId = userId, PropertyId = propertyId });
+        await _db.SaveChangesAsync();
+        return "Saved this property to your watchlist.";
+    }
+
+    private async Task<string> EnquiryFromChatAsync(Guid userId, Guid propertyId, string message)
+    {
+        _db.PropertyEnquiries.Add(new PropertyEnquiry { UserId = userId, PropertyId = propertyId, Message = message });
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog { UserId = userId, EventType = "chat_contact_owner", Details = propertyId.ToString(), IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() });
+        await _db.SaveChangesAsync();
+        return "Contact request submitted securely. Contact details are protected for privacy, and our team will assist you.";
+    }
+
+    private async Task<string> SiteVisitFromChatAsync(Guid userId, Guid propertyId, string message)
+    {
+        _db.SiteVisitRequests.Add(new SiteVisitRequest { UserId = userId, PropertyId = propertyId, Message = message });
+        _db.SecurityAuditLogs.Add(new SecurityAuditLog { UserId = userId, EventType = "chat_site_visit", Details = propertyId.ToString(), IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString() });
+        await _db.SaveChangesAsync();
+        return "Site visit request submitted securely. Our team will follow up through the protected workflow.";
+    }
+
+    private async Task<string> CompareFromChatAsync(Guid userId, Guid[] propertyIds)
+    {
+        if (propertyIds.Length < 2)
+            return "I found only one matching property. Search a broader area or type to compare multiple properties.";
+        _db.PropertyComparisons.Add(new PropertyComparison { UserId = userId, PropertyIdsCsv = string.Join(',', propertyIds) });
+        await _db.SaveChangesAsync();
+        return "Comparison saved for the matching properties.";
+    }
+
+    private static ChatAction GetChatAction(string message)
+    {
+        var normalized = NormalizeChatText(message);
+        if (ContainsAnyTerm(normalized, ["save", "watchlist", "shortlist", "favorite", "favourite"]))
+            return ChatAction.Save;
+        if (ContainsAnyTerm(normalized, ["compare", "comparison"]))
+            return ChatAction.Compare;
+        if (ContainsAnyTerm(normalized, ["schedule visit", "site visit", "book visit", "visit request"]))
+            return ChatAction.ScheduleVisit;
+        if (ContainsAnyTerm(normalized, ["contact owner", "contact agent", "owner contact", "agent contact"]))
+            return ChatAction.Contact;
+        return ChatAction.None;
+    }
+
+    private static IEnumerable<(PostAdSubmission Property, int Score)> RankChatProperties(IEnumerable<PostAdSubmission> properties, string message)
+    {
+        var normalized = NormalizeChatText(message);
+        var requestedType = GetRequestedChatPropertyType(normalized);
+        normalized = ApplyChatLocationAliases(normalized);
+        var terms = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(term => term.Length >= 3)
+            .Distinct()
+            .ToArray();
+
+        foreach (var property in properties)
+        {
+            if (!MatchesRequestedChatPropertyType(property, requestedType))
+                continue;
+
+            var searchable = NormalizeChatText(string.Join(' ',
+                property.Title,
+                property.Location,
+                property.PropertyType,
+                property.AdType,
+                property.Price,
+                property.Bedrooms,
+                property.Bathrooms,
+                property.Facing,
+                property.Approval,
+                property.Amenities,
+                property.Description));
+
+            var score = 0;
+            foreach (var term in terms)
+            {
+                if (searchable.Contains(term, StringComparison.Ordinal))
+                    score += 2;
+                else if (HasFuzzyTokenMatch(term, searchable))
+                    score += 1;
+            }
+
+            if (!string.IsNullOrWhiteSpace(property.Location) && IsFuzzyPhraseMatch(normalized, NormalizeChatText(property.Location)))
+                score += 8;
+
+            if (!string.IsNullOrWhiteSpace(property.PropertyType) && normalized.Contains(NormalizeChatText(property.PropertyType), StringComparison.Ordinal))
+                score += 5;
+
+            if (!string.IsNullOrWhiteSpace(property.Approval) && normalized.Contains(NormalizeChatText(property.Approval), StringComparison.Ordinal))
+                score += 4;
+
+            if (!string.IsNullOrWhiteSpace(property.Facing) && normalized.Contains(NormalizeChatText(property.Facing), StringComparison.Ordinal))
+                score += 3;
+
+            if (score > 0)
+                yield return (property, score);
+        }
+    }
+
+    private static ChatRequestedPropertyType GetRequestedChatPropertyType(string normalizedMessage)
+    {
+        if (ContainsAnyTerm(normalizedMessage, ["plot", "plots", "land", "site", "residential land", "residential plot"]))
+            return ChatRequestedPropertyType.Plot;
+
+        if (ContainsAnyTerm(normalizedMessage, ["villa", "villas"]))
+            return ChatRequestedPropertyType.Villa;
+
+        if (ContainsAnyTerm(normalizedMessage, ["house", "houses", "home", "independent house"]))
+            return ChatRequestedPropertyType.House;
+
+        if (ContainsAnyTerm(normalizedMessage, ["apartment", "apartments", "flat", "flats"]))
+            return ChatRequestedPropertyType.Apartment;
+
+        if (ContainsAnyTerm(normalizedMessage, ["commercial", "office", "shop", "showroom", "warehouse", "godown"]))
+            return ChatRequestedPropertyType.Commercial;
+
+        return ChatRequestedPropertyType.Any;
+    }
+
+    private static bool MatchesRequestedChatPropertyType(PostAdSubmission property, ChatRequestedPropertyType requestedType)
+    {
+        if (requestedType == ChatRequestedPropertyType.Any)
+            return true;
+
+        var type = NormalizeChatText(property.PropertyType);
+        var title = NormalizeChatText(property.Title);
+        var combined = $"{type} {title}";
+
+        return requestedType switch
+        {
+            ChatRequestedPropertyType.Plot => ContainsAnyTerm(combined, ["plot", "land", "site"]),
+            ChatRequestedPropertyType.Villa => combined.Contains("villa", StringComparison.Ordinal),
+            ChatRequestedPropertyType.House => ContainsAnyTerm(combined, ["house", "home"]),
+            ChatRequestedPropertyType.Apartment => ContainsAnyTerm(combined, ["apartment", "flat"]),
+            ChatRequestedPropertyType.Commercial => ContainsAnyTerm(combined, ["commercial", "office", "shop", "showroom", "warehouse", "godown"]),
+            _ => true
+        };
+    }
+
+    private static string ApplyChatLocationAliases(string normalizedText)
+    {
+        var result = normalizedText;
+        foreach (var (canonical, aliases) in ChatLocationAliases)
+        {
+            var canonicalNormalized = NormalizeChatText(canonical);
+            foreach (var alias in aliases.Select(NormalizeChatText))
+            {
+                result = Regex.Replace(result, $@"\b{Regex.Escape(alias)}\b", canonicalNormalized, RegexOptions.IgnoreCase);
+            }
+        }
+
+        return result;
+    }
+
+    private static bool HasFuzzyTokenMatch(string queryTerm, string searchableText)
+    {
+        if (queryTerm.Length < 5)
+            return false;
+
+        return searchableText
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(token => IsSimilarToken(queryTerm, token));
+    }
+
+    private static bool IsFuzzyPhraseMatch(string normalizedQuery, string normalizedTarget)
+    {
+        if (string.IsNullOrWhiteSpace(normalizedTarget))
+            return false;
+
+        if (normalizedQuery.Contains(normalizedTarget, StringComparison.Ordinal))
+            return true;
+
+        var targetTokens = normalizedTarget.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return targetTokens.Length > 0 && targetTokens.All(target => normalizedQuery
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(query => IsSimilarToken(query, target)));
+    }
+
+    private static bool IsSimilarToken(string queryTerm, string targetTerm)
+    {
+        if (queryTerm.Equals(targetTerm, StringComparison.Ordinal))
+            return true;
+
+        if (queryTerm.Length < 5 || targetTerm.Length < 5)
+            return false;
+
+        var distance = LevenshteinDistance(queryTerm, targetTerm);
+        var maxLength = Math.Max(queryTerm.Length, targetTerm.Length);
+        var allowedDistance = maxLength <= 7 ? 1 : 2;
+
+        return distance <= allowedDistance || 1 - (distance / (double)maxLength) >= 0.78;
+    }
+
+    private static int LevenshteinDistance(string source, string target)
+    {
+        if (source.Length == 0) return target.Length;
+        if (target.Length == 0) return source.Length;
+
+        var previous = new int[target.Length + 1];
+        var current = new int[target.Length + 1];
+
+        for (var j = 0; j <= target.Length; j++)
+            previous[j] = j;
+
+        for (var i = 1; i <= source.Length; i++)
+        {
+            current[0] = i;
+            for (var j = 1; j <= target.Length; j++)
+            {
+                var cost = source[i - 1] == target[j - 1] ? 0 : 1;
+                current[j] = Math.Min(
+                    Math.Min(current[j - 1] + 1, previous[j] + 1),
+                    previous[j - 1] + cost);
+            }
+
+            (previous, current) = (current, previous);
+        }
+
+        return previous[target.Length];
+    }
+
+    private ChatPropertyDto ToChatPropertyDto(PostAdSubmission property)
+    {
+        var area = property.BuiltupArea ?? property.LandArea;
+        var areaUnit = property.BuiltupArea.HasValue ? property.BuiltupAreaUnit : property.LandAreaUnit;
+        var detailUrl = Url.Action(nameof(PropertyDetail), new { id = property.Id }) ?? $"/properties/{property.Id}";
+        var contactActionUrl = $"{detailUrl}#contact-form";
+        return new ChatPropertyDto(
+            property.Id,
+            property.Title,
+            property.Location,
+            property.Price,
+            area.HasValue ? $"{area:0.##} {areaUnit}".Trim() : string.Empty,
+            property.PropertyType,
+            property.Facing,
+            property.Approval,
+            ParseFirstNumber(property.Bedrooms),
+            property.Bathrooms,
+            TruncateForChat(property.Description, 130),
+            detailUrl,
+            contactActionUrl,
+            contactActionUrl);
+    }
+
+    private string BuildPropertyListUrl(string message)
+    {
+        var correctedMessage = string.IsNullOrWhiteSpace(message)
+            ? string.Empty
+            : ApplyChatLocationAliases(NormalizeChatText(message));
+        var query = string.IsNullOrWhiteSpace(correctedMessage)
+            ? null
+            : new { aiQuery = correctedMessage };
+
+        return Url.Action(nameof(PropertyList), query) ?? "/properties";
+    }
+
+    private static bool IsGrowthOutlookQuery(string message)
+    {
+        var normalized = NormalizeChatText(message);
+        var growthTerms = new[]
+        {
+            "growth", "appreciation", "future", "investment", "scope", "roi", "return", "returns",
+            "demand", "development", "develop", "trend", "after 2 years", "next 2 years", "after two years"
+        };
+
+        return ContainsAnyTerm(normalized, growthTerms);
+    }
+
+    private static string BuildGrowthOutlookReply(string message, IReadOnlyList<PostAdSubmission> properties)
+    {
+        var normalized = NormalizeChatText(message);
+        var location = FindMentionedLocation(normalized, properties);
+        var locationProperties = string.IsNullOrWhiteSpace(location)
+            ? properties
+            : properties.Where(x => NormalizeChatText(x.Location).Contains(NormalizeChatText(location), StringComparison.Ordinal)).ToList();
+
+        var propertyCount = locationProperties.Count;
+        var approvedCount = locationProperties.Count(x => (x.Approval ?? string.Empty).Contains("DTCP", StringComparison.OrdinalIgnoreCase)
+            || (x.Approval ?? string.Empty).Contains("CMDA", StringComparison.OrdinalIgnoreCase));
+        var nearSchools = locationProperties.Count(x => ContainsAnyTerm(NormalizeChatText($"{x.Amenities} {x.Description}"), ["school", "schools", "college", "colleges"]));
+        var nearItParks = locationProperties.Count(x => ContainsAnyTerm(NormalizeChatText($"{x.Amenities} {x.Description} {x.Location}"), ["it park", "tech park", "keeranatham", "saravanampatti"]));
+        var recentCount = locationProperties.Count(x => (x.ApprovedAt ?? x.CreatedAt) >= DateTime.UtcNow.AddDays(-120));
+        var displayLocation = string.IsNullOrWhiteSpace(location) ? "this area" : ToTitleCase(location);
+
+        var signals = new List<string>();
+        if (propertyCount > 0) signals.Add($"{propertyCount} approved listing signal{(propertyCount == 1 ? "" : "s")} in/near {displayLocation}");
+        if (approvedCount > 0) signals.Add($"{approvedCount} approved property option{(approvedCount == 1 ? "" : "s")}");
+        if (nearItParks > 0) signals.Add("nearby IT/employment demand");
+        if (nearSchools > 0) signals.Add("school/college convenience");
+        if (recentCount > 0) signals.Add("recent listing activity");
+
+        var signalText = signals.Count > 0
+            ? string.Join(", ", signals)
+            : "location, road access, approval status, nearby employment, and available amenities";
+
+        return $"For {displayLocation}, the next 2 years look positive if infrastructure and buyer demand continue improving. Based on current listing signals, I would check: {signalText}. This is a real-estate outlook, not a guaranteed price prediction. For a safer decision, compare approved plots/properties, road access, nearby schools or IT parks, and schedule a site visit before finalizing.";
+    }
+
+    private static string? FindMentionedLocation(string normalizedMessage, IEnumerable<PostAdSubmission> properties)
+    {
+        var knownLocations = properties
+            .SelectMany(x => (x.Location ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Select(NormalizeChatText)
+            .Where(x => x.Length >= 4)
+            .Distinct()
+            .OrderByDescending(x => x.Length)
+            .ToList();
+
+        var commonLocations = new[]
+        {
+            "saravanampatti", "keeranatham", "ganapathy", "peelamedu", "singanallur", "sulur",
+            "rs puram", "gandhipuram", "vadavalli", "thudiyalur", "coimbatore"
+        };
+
+        foreach (var location in commonLocations.Concat(knownLocations).Distinct())
+        {
+            if (normalizedMessage.Contains(location, StringComparison.Ordinal))
+                return location;
+        }
+
+        return null;
+    }
+
+    private static string ToTitleCase(string value) =>
+        string.Join(' ', value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+
+    private static string NormalizeChatText(string value) =>
+        Regex.Replace(value.ToLowerInvariant(), @"[^\p{L}\p{N}\s]+", " ").Trim();
+
+    private static bool ContainsAnyTerm(string normalizedText, IEnumerable<string> terms) =>
+        terms.Any(term => normalizedText.Contains(NormalizeChatText(term), StringComparison.Ordinal));
+
+    private static string TruncateForChat(string value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length <= maxLength)
+            return value;
+
+        return value[..maxLength].TrimEnd() + "...";
     }
 
     private PropertyPreviewDto ToPropertyDto(PostAdSubmission x)
@@ -825,6 +1423,88 @@ public class HomeController : Controller
             Url.Action(nameof(PropertyDetail), new { id = x.Id }),
             createdAt,
             createdAt);
+    }
+
+    private async Task EnsureUserRoleAsync(Guid userId, string roleName)
+    {
+        if (!await _db.UserRoles.AnyAsync(x => x.UserId == userId && x.RoleName == roleName))
+        {
+            _db.UserRoles.Add(new UserRole { UserId = userId, RoleName = roleName });
+        }
+    }
+
+    private async Task EnsureAgentRegistrationSchemaAsync()
+    {
+        await _db.Database.ExecuteSqlRawAsync(@"
+            CREATE TABLE IF NOT EXISTS agentregistrations (
+                id uuid PRIMARY KEY,
+                userid uuid,
+                name varchar(150) NOT NULL,
+                phone varchar(30) NOT NULL,
+                email varchar(250) NOT NULL,
+                agenttype varchar(50) NOT NULL,
+                propertyspecialization varchar(100) NOT NULL DEFAULT 'General Real Estate',
+                agencyname varchar(150),
+                experienceyears integer,
+                servicearea varchar(250) NOT NULL,
+                reranumber varchar(100),
+                message varchar(1000),
+                consent boolean NOT NULL,
+                status varchar(30) NOT NULL DEFAULT 'Pending',
+                createdat timestamptz NOT NULL DEFAULT now()
+            );
+            ALTER TABLE agentregistrations ADD COLUMN IF NOT EXISTS userid uuid;
+            ALTER TABLE agentregistrations ADD COLUMN IF NOT EXISTS propertyspecialization varchar(100) NOT NULL DEFAULT 'General Real Estate';
+            CREATE INDEX IF NOT EXISTS ix_agentregistrations_userid ON agentregistrations (userid);
+            CREATE INDEX IF NOT EXISTS ix_agentregistrations_status_createdat ON agentregistrations (status, createdat DESC);
+        ");
+    }
+
+    private static string GetRootMessage(Exception ex)
+    {
+        while (ex.InnerException is not null) ex = ex.InnerException;
+        return ex.Message;
+    }
+
+    private PostAdFormOptions GetPostAdFormOptions() =>
+        _configuration.GetSection("PostAdForm").Get<PostAdFormOptions>() ?? new PostAdFormOptions();
+
+    private async Task EnsurePropertySubmissionSchemaAsync()
+    {
+        await _db.Database.ExecuteSqlRawAsync(@"
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS userid uuid;
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS viewcount integer NOT NULL DEFAULT 0;
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS approvedat timestamptz;
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS soldat timestamptz;
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS priceamount numeric(18,2);
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS assignedagentid uuid;
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS reviewcomment varchar(1000);
+            ALTER TABLE postadsubmissions ADD COLUMN IF NOT EXISTS imagescount integer NOT NULL DEFAULT 0;
+            CREATE INDEX IF NOT EXISTS ix_postadsubmissions_userid ON postadsubmissions (userid);
+            CREATE INDEX IF NOT EXISTS ix_postadsubmissions_status_createdat ON postadsubmissions (status, createdat DESC);
+            CREATE INDEX IF NOT EXISTS ix_postadsubmissions_status_approvedat ON postadsubmissions (status, approvedat DESC);
+            CREATE INDEX IF NOT EXISTS ix_postadsubmissions_assignedagentid ON postadsubmissions (assignedagentid);
+
+            ALTER TABLE agentregistrations ADD COLUMN IF NOT EXISTS userid uuid;
+            ALTER TABLE agentregistrations ADD COLUMN IF NOT EXISTS propertyspecialization varchar(100) NOT NULL DEFAULT 'General Real Estate';
+            CREATE INDEX IF NOT EXISTS ix_agentregistrations_userid ON agentregistrations (userid);
+
+            CREATE TABLE IF NOT EXISTS property_agent_assignments (
+                id uuid PRIMARY KEY,
+                propertyid uuid NOT NULL,
+                agentregistrationid uuid NOT NULL,
+                assignedat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ix_property_agent_assignments_property_agent ON property_agent_assignments (propertyid, agentregistrationid);
+            CREATE INDEX IF NOT EXISTS ix_property_agent_assignments_propertyid ON property_agent_assignments (propertyid);
+            CREATE INDEX IF NOT EXISTS ix_property_agent_assignments_agentregistrationid ON property_agent_assignments (agentregistrationid);
+        ");
+    }
+
+    private static bool IsOwnerLike(string? ownerType)
+    {
+        var value = ownerType?.Trim().ToLowerInvariant() ?? string.Empty;
+        return value.Contains("owner") || value.Contains("builder") || value.Contains("promoter");
     }
 
     private static Expression<Func<PostAdSubmission, bool>> BuildLocationPredicate(IEnumerable<string> locations)
@@ -865,6 +1545,62 @@ public class HomeController : Controller
 
         return $"{Request.Scheme}://{Request.Host}".TrimEnd('/');
     }
+
+    private enum ChatSafetyResult
+    {
+        Property,
+        Greeting,
+        ContactOrPersonalInfo,
+        BlockedOrUnrelated
+    }
+
+    private enum ChatRequestedPropertyType
+    {
+        Any,
+        Plot,
+        Villa,
+        House,
+        Apartment,
+        Commercial
+    }
+
+    private enum ChatAction
+    {
+        None,
+        Save,
+        Compare,
+        Contact,
+        ScheduleVisit
+    }
+
+    public sealed record ChatRequest(
+        [property: JsonPropertyName("message")] string? Message,
+        [property: JsonPropertyName("history")] IReadOnlyList<ChatHistoryMessage>? History);
+
+    public sealed record ChatHistoryMessage(
+        [property: JsonPropertyName("role")] string Role,
+        [property: JsonPropertyName("content")] string Content);
+
+    private sealed record ChatResponse(
+        [property: JsonPropertyName("reply")] string Reply,
+        [property: JsonPropertyName("properties")] IReadOnlyList<ChatPropertyDto> Properties,
+        [property: JsonPropertyName("moreUrl")] string? MoreUrl);
+
+    private sealed record ChatPropertyDto(
+        [property: JsonPropertyName("id")] Guid Id,
+        [property: JsonPropertyName("title")] string Title,
+        [property: JsonPropertyName("location")] string Location,
+        [property: JsonPropertyName("price")] string Price,
+        [property: JsonPropertyName("size")] string Size,
+        [property: JsonPropertyName("type")] string Type,
+        [property: JsonPropertyName("facing")] string Facing,
+        [property: JsonPropertyName("approval")] string? Approval,
+        [property: JsonPropertyName("bedrooms")] int? Bedrooms,
+        [property: JsonPropertyName("bathrooms")] string? Bathrooms,
+        [property: JsonPropertyName("description")] string Description,
+        [property: JsonPropertyName("detailUrl")] string DetailUrl,
+        [property: JsonPropertyName("contactUrl")] string ContactUrl,
+        [property: JsonPropertyName("visitUrl")] string VisitUrl);
 
     private sealed record SemanticSearchResponse(
         [property: JsonPropertyName("query")] string Query,

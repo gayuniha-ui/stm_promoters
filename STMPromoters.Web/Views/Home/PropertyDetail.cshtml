@@ -77,7 +77,7 @@
 
 <div class="topbar">
     <div class="container topbar-inner">
-        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
         <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
     </div>
 </div>
@@ -92,7 +92,8 @@
                 <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+                <li><a asp-controller="Home" asp-action="SignIn" class="nav-auth">Sign In</a></li>
+                <li><a asp-controller="Home" asp-action="SignUp" class="nav-auth nav-auth-primary">Sign Up</a></li>
             </ul>
         </nav>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
@@ -190,12 +191,27 @@
             <div class="detail-sidebar">
                 <h3>Property Contact</h3>
                 <div class="stm-public-contact">
-                    @if (Model.AssignedAgent is not null)
+                    @{
+                        var assignedAgents = Model.AgentAssignments
+                            .Select(x => x.AgentRegistration)
+                            .Where(x => x is not null && x.Status == "Approved")
+                            .Cast<AgentRegistration>()
+                            .Concat(Model.AssignedAgent is not null && Model.AssignedAgent.Status == "Approved" ? [Model.AssignedAgent] : [])
+                            .GroupBy(x => x.Id)
+                            .Select(x => x.First())
+                            .ToList();
+                    }
+                    @if (assignedAgents.Count > 0)
                     {
-                        <strong>@Model.AssignedAgent.Name</strong>
-                        <span>@(Model.AssignedAgent.AgencyName ?? Model.AssignedAgent.AgentType)</span>
-                        <a href="tel:@Model.AssignedAgent.Phone"><i class="fas fa-phone"></i> @Model.AssignedAgent.Phone</a>
-                        <a href="mailto:@Model.AssignedAgent.Email"><i class="fas fa-envelope"></i> @Model.AssignedAgent.Email</a>
+                        @foreach (var agent in assignedAgents)
+                        {
+                            <div class="stm-public-agent-contact">
+                                <strong>@agent.Name</strong>
+                                <span>@(agent.AgencyName ?? agent.AgentType)</span>
+                                <a href="tel:@agent.Phone"><i class="fas fa-phone"></i> @agent.Phone</a>
+                                <a href="mailto:@agent.Email"><i class="fas fa-envelope"></i> @agent.Email</a>
+                            </div>
+                        }
                     }
                     else
                     {
@@ -231,12 +247,11 @@
                 <li><a asp-controller="Home" asp-action="Index">Home</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>
         <div class="footer-contact">
             <h4>Contact</h4>
-            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-phone"></i> +91 9442868876</p>
             <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
         </div>
     </div>

@@ -1,0 +1,61 @@
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="topbar">
+    <div class="container topbar-inner">
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
+        <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+        <a asp-controller="Home" asp-action="Index" class="logo"><span class="logo-stm">STM</span><span class="logo-pro"> Promoters</span></a>
+        <nav class="nav" id="nav">
+            <ul class="nav-links">
+                <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                <li><a asp-controller="Home" asp-action="PostAd" class="nav-highlight">Post Free Ad</a></li>
+                <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
+                <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
+                <li><a asp-controller="Home" asp-action="About">About Us</a></li>
+            </ul>
+        </nav>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+    </div>
+</header>
+
+<section class="profile-section">
+    <div class="container profile-grid">
+        <aside class="profile-sidebar">
+            <h1>My Account</h1>
+            <div id="profileSummary" class="profile-summary">Loading profile...</div>
+            <a href="/post-free-property-ad" class="profile-side-link"><i class="fas fa-bullhorn"></i> Your Ad</a>
+            <a href="#my-properties" class="profile-side-link"><i class="fas fa-house-user"></i> My Properties</a>
+            <a href="#agent-assignments" class="profile-side-link" data-agent-profile-link hidden><i class="fas fa-briefcase"></i> Agent Assignments</a>
+            <a href="#watchlist" class="profile-side-link"><i class="fas fa-heart"></i> Watchlist</a>
+        </aside>
+        <main class="profile-main">
+            <section class="profile-panel">
+                <h2>Profile</h2>
+                <div id="profileDetails" class="profile-details"></div>
+            </section>
+            <section class="profile-panel" id="my-properties">
+                <h2>My Properties</h2>
+                <div id="myPropertiesItems" class="watchlist-items">Loading properties...</div>
+            </section>
+            <section class="profile-panel" id="agent-assignments" data-agent-profile-panel hidden>
+                <h2>Agent Assignments</h2>
+                <div id="agentAssignmentItems" class="watchlist-items">Loading assigned properties...</div>
+            </section>
+            <section class="profile-panel" id="watchlist">
+                <h2>Saved Properties</h2>
+                <div id="watchlistItems" class="watchlist-items">Loading watchlist...</div>
+            </section>
+        </main>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/profile-page.js" asp-append-version="true"></script>
+}

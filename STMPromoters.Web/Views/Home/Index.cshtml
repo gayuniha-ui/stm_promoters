@@ -1,7 +1,8 @@
-﻿@{
+@{
     ViewData["Title"] = "Home";
     ViewData["MetaDescription"] = "Find verified properties in Coimbatore with STM Promoters. Browse residential plots, houses, villas, apartments, commercial spaces, rentals, and land from a trusted local real estate team.";
     ViewData["CanonicalPath"] = "/";
+    var homePagePropertyLimit = Math.Clamp(ViewContext.HttpContext.RequestServices.GetRequiredService<IConfiguration>().GetValue<int>("Database:HomePagePropertyLimit"), 1, 100);
     var coimbatoreAreas = new[]
     {
         "Saravanampatty", "Ganapathy", "Peelamedu", "Singanallur", "RS Puram", "Vadavalli", "Kalapatti",
@@ -19,12 +20,13 @@
 
 <div class="topbar">
     <div class="container topbar-inner">
-        <span><i class="fas fa-phone-alt"></i> +91 9442868876</span>
+        <span><i class="fas fa-phone"></i> +91 9442868876</span>
         <span><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035</span>
     </div>
 </div>
 
 @section Scripts {
+    <script>window.stmHomePagePropertyLimit = @homePagePropertyLimit;</script>
     <script src="~/js/props-preview.js" asp-append-version="true"></script>
 }
 
@@ -38,7 +40,8 @@
                 <li><a asp-controller="Home" asp-action="AgentRegistration" class="nav-highlight">Free Agent Registration</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
+                <li><a asp-controller="Home" asp-action="SignIn" class="nav-auth">Sign In</a></li>
+                <li><a asp-controller="Home" asp-action="SignUp" class="nav-auth nav-auth-primary">Sign Up</a></li>
             </ul>
         </nav>
         <button class="hamburger" id="hamburger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
@@ -53,9 +56,15 @@
             <h1 class="hero-h1">Find Your <span class="highlight">Dream Property</span><br/>in Coimbatore</h1>
             <p class="hero-sub">Buy, Sell &amp; Rent land and homes with confidence. Over 30 years of trusted real estate expertise.</p>
             <div class="hero-btns">
-                <a href="/Home/PostAd" class="btn-gold hero-action-link">Post Free Ad</a>
-                <a href="/Home/AgentRegistration" class="btn-gold hero-action-link hero-action-agent">Free Agent Registration</a>
-                <button type="button" class="btn-ghost" onclick="document.getElementById('chatbot-fab')?.click(); return false;">Chat with AI ✨</button>
+                <div class="hero-sell-action">
+                    <span>To Sell your property</span>
+                    <a href="/post-free-property-ad" class="btn-gold hero-action-link">Post Free Ad</a>
+                </div>
+                <div class="hero-agent-action">
+                    <span>Become Our Trusted Real Estate Partner</span>
+                    <a href="/agent-registration" class="btn-gold hero-action-link hero-action-agent">Free Agent Registration</a>
+                </div>
+                <button type="button" class="btn-ghost" onclick="document.getElementById('chatbot-fab')?.click(); return false;">Chat with AI ?</button>
             </div>
         </div>
         <div>
@@ -66,11 +75,11 @@
                     <button type="button" class="tab" data-transaction="Lease" onclick="selectHeroTransaction(this)">Lease</button>
                 </div>
                 <div class="ai-search-highlight">
-                    <div class="ai-search-title"><span>✨ AI Property Search</span><small>Describe what you need in one line</small></div>
+                    <div class="ai-search-title"><span>? AI Property Search</span><small>Describe what you need in one line</small></div>
                     <div class="ai-bar">
                         <div class="ai-spark">AI</div>
                         <input class="ai-input" id="heroAiInput" placeholder="Try: 3BHK villa under 1Cr near IT park..." onkeydown="if(event.key==='Enter')doAiSearch()" />
-                        <button type="button" class="ai-btn" onclick="doAiSearch()">AI Search →</button>
+                        <button type="button" class="ai-btn" onclick="doAiSearch()">AI Search ?</button>
                     </div>
                 </div>
                 <div class="row2">
@@ -113,14 +122,14 @@
                         <i class="fas fa-wallet"></i>
                         <select id="heroBudget">
                             <option value="">Any Budget</option>
-                            <option value="0,2000000">Under ₹20L</option>
-                            <option value="2000000,5000000">₹20L – ₹50L</option>
-                            <option value="5000000,10000000">₹50L – ₹1Cr</option>
-                            <option value="10000000,999999999">Above ₹1Cr</option>
+                            <option value="0,2000000">Under ?20L</option>
+                            <option value="2000000,5000000">?20L � ?50L</option>
+                            <option value="5000000,10000000">?50L � ?1Cr</option>
+                            <option value="10000000,999999999">Above ?1Cr</option>
                         </select>
                     </div>
                 </div>
-                <button type="button" class="btn-search" onclick="doHeroSearch()">Search Property with Filter →</button>
+                <button type="button" class="btn-search" onclick="doHeroSearch()">Search Property with Filter ?</button>
             </div>
         </div>
     </div>
@@ -135,10 +144,10 @@
         </div>
         <div class="properties-grid-wrapper">
             <div class="main-tabs">
-                <button class="main-tab active" onclick="showMainTab('properties', this)">🏠 All Properties</button>
-                <button class="main-tab" onclick="showMainTab('valuation', this)">📊 AI Valuation</button>
-                <button class="main-tab" onclick="showMainTab('invest', this)">💰 Investment Advice</button>
-                <button class="main-tab" onclick="showMainTab('compare', this)">⚖️ Compare</button>
+                <button class="main-tab active" onclick="showMainTab('properties', this)">?? All Properties</button>
+                <button class="main-tab" onclick="showMainTab('valuation', this)">?? AI Valuation</button>
+                <button class="main-tab" onclick="showMainTab('invest', this)">?? Investment Advice</button>
+                <button class="main-tab" onclick="showMainTab('compare', this)">?? Compare</button>
             </div>
 
             <div class="tab-content active" id="tab-properties">
@@ -192,7 +201,7 @@
                             <label><input type="checkbox" value="Swimming Pool"> Swimming Pool</label>
                         </div>
                     </div>
-                    <button class="btn-gold" style="padding:15px 36px;border:none;cursor:pointer" onclick="doValuation()">Get AI Valuation ✨</button>
+                    <button class="btn-gold" style="padding:15px 36px;border:none;cursor:pointer" onclick="doValuation()">Get AI Valuation ?</button>
                     <div id="valuationResult"></div>
                 </div>
             </div>
@@ -202,7 +211,7 @@
                     <div class="sec-label">AI Investment Advisor</div>
                     <div class="sec-title" style="font-size:28px">Smart Investment Guidance</div>
                     <p class="sec-desc" style="margin-bottom:30px">Get personalized real estate investment advice for Coimbatore based on your budget and goals.</p>
-                    <div class="field"><label>Your Budget (₹ Lakhs)</label>
+                    <div class="field"><label>Your Budget (? Lakhs)</label>
                         <input type="number" id="invBudget" placeholder="e.g. 50" value="50"></div>
                     <div class="row2">
                         <div class="field"><label>Purpose</label>
@@ -221,7 +230,7 @@
                     </div>
                     <div class="field"><label>Location Preference (optional)</label>
                         <input type="text" id="invLocation" placeholder="e.g. Saravanampatty or leave blank for AI recommendation"></div>
-                    <button class="btn-gold" style="padding:15px 36px;border:none;cursor:pointer" onclick="doInvestmentAdvice()">Get AI Advice ✨</button>
+                    <button class="btn-gold" style="padding:15px 36px;border:none;cursor:pointer" onclick="doInvestmentAdvice()">Get AI Advice ?</button>
                     <div id="investResult"></div>
                 </div>
             </div>
@@ -231,7 +240,7 @@
                 <div class="sec-title" style="font-size:28px">Side-by-Side Comparison</div>
                 <p class="sec-desc" style="margin-bottom:30px">Add properties to compare from the listings, then get AI-powered analysis to help you decide.</p>
                 <div id="compareTabContent">
-                    <p style="color:var(--warm);font-size:14px">👈 Go to Properties tab and click "+ Compare" on any property card to add it here.</p>
+                    <p style="color:var(--warm);font-size:14px">?? Go to Properties tab and click "+ Compare" on any property card to add it here.</p>
                 </div>
             </div>
         </div>
@@ -246,7 +255,7 @@
     <div style="color:#fff;font-size:13px;letter-spacing:.08em;text-transform:uppercase;flex-shrink:0">Compare:</div>
     <div class="compare-items" id="compareItems"></div>
     <div style="display:flex;gap:10px;flex-shrink:0">
-        <button class="btn-compare-now" onclick="doCompare()">Compare Now →</button>
+        <button class="btn-compare-now" onclick="doCompare()">Compare Now ?</button>
         <button class="btn-clear-filters" style="background:rgba(255,255,255,.1);color:#fff;border:none;padding:12px 18px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px" onclick="clearCompare()">Clear</button>
     </div>
 </div>
@@ -254,7 +263,7 @@
 <!-- In-page Compare Modal -->
 <div class="compare-modal" id="compareModal">
     <div class="compare-modal-inner">
-        <button class="modal-close" onclick="closeCompareModal()">✕</button>
+        <button class="modal-close" onclick="closeCompareModal()">?</button>
         <div id="compareModalContent"></div>
     </div>
 </div>
@@ -262,7 +271,7 @@
 <!-- Property Detail Modal -->
 <div class="overlay" id="detailOverlay">
   <div class="modal" style="max-width:800px">
-    <button class="modal-close" onclick="closeDetail()">✕</button>
+    <button class="modal-close" onclick="closeDetail()">?</button>
     <div id="detailContent"></div>
   </div>
 </div>
@@ -285,13 +294,12 @@
                 <li><a asp-controller="Home" asp-action="PostAd">Post Free Ad</a></li>
                 <li><a asp-controller="Home" asp-action="PropertyList">Property List</a></li>
                 <li><a asp-controller="Home" asp-action="About">About Us</a></li>
-                <li><a asp-controller="Home" asp-action="Contact">Contact Us</a></li>
             </ul>
         </div>
         <div class="footer-contact">
             <h4>Contact Details</h4>
             <p><i class="fas fa-map-marker-alt"></i> Elango Street, Saravanampatti, Coimbatore, TN-641035.</p>
-            <p><i class="fas fa-phone-alt"></i> +91 9442868876</p>
+            <p><i class="fas fa-phone"></i> +91 9442868876</p>
             <p><i class="fas fa-envelope"></i> stmpromoters@gmail.com</p>
         </div>
     </div>
@@ -312,7 +320,7 @@
             <div class="chat-avatar"><i class="fas fa-robot"></i><span class="online-dot"></span></div>
             <div class="chat-header-info">
                 <strong>STM AI Assistant</strong>
-                <span id="chat-status">Online • Powered by Claude AI</span>
+                <span id="chat-status">Online � Powered by Claude AI</span>
             </div>
         </div>
         <button id="chat-close" class="chat-close-btn"><i class="fas fa-times"></i></button>

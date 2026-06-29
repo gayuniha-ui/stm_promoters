@@ -1,0 +1,92 @@
+@model AdminEditAgentViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Edit agent";
+}
+
+<div class="admin-heading">
+    <div>
+        <a asp-action="AgentReview" asp-route-id="@Model.Id" class="back-link">Back to agent details</a>
+        <h1>Edit agent</h1>
+        <p>Update registration details and approval status.</p>
+    </div>
+</div>
+
+<section class="admin-panel">
+    <form asp-action="EditAgent" asp-route-id="@Model.Id" method="post" class="admin-record-form">
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="UserId" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <div class="admin-form-grid">
+            <div>
+                <label asp-for="Name"></label>
+                <input asp-for="Name" />
+                <span asp-validation-for="Name"></span>
+            </div>
+            <div>
+                <label asp-for="Phone"></label>
+                <input asp-for="Phone" />
+                <span asp-validation-for="Phone"></span>
+            </div>
+            <div>
+                <label asp-for="Email"></label>
+                <input asp-for="Email" />
+                <span asp-validation-for="Email"></span>
+            </div>
+            <div>
+                <label asp-for="Status"></label>
+                <select asp-for="Status">
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+                <span asp-validation-for="Status"></span>
+            </div>
+            <div>
+                <label asp-for="AgentType"></label>
+                <input asp-for="AgentType" />
+                <span asp-validation-for="AgentType"></span>
+            </div>
+            <div>
+                <label asp-for="PropertySpecialization"></label>
+                <input asp-for="PropertySpecialization" />
+                <span asp-validation-for="PropertySpecialization"></span>
+            </div>
+            <div>
+                <label asp-for="AgencyName"></label>
+                <input asp-for="AgencyName" />
+                <span asp-validation-for="AgencyName"></span>
+            </div>
+            <div>
+                <label asp-for="ExperienceYears"></label>
+                <input asp-for="ExperienceYears" type="number" min="0" max="60" />
+                <span asp-validation-for="ExperienceYears"></span>
+            </div>
+            <div class="wide">
+                <label asp-for="ServiceArea"></label>
+                <input asp-for="ServiceArea" />
+                <span asp-validation-for="ServiceArea"></span>
+            </div>
+            <div class="wide">
+                <label asp-for="ReraNumber"></label>
+                <input asp-for="ReraNumber" />
+                <span asp-validation-for="ReraNumber"></span>
+            </div>
+            <div class="wide">
+                <label asp-for="Message"></label>
+                <textarea asp-for="Message" rows="5"></textarea>
+                <span asp-validation-for="Message"></span>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a asp-action="AgentReview" asp-route-id="@Model.Id" class="admin-btn">Cancel</a>
+            <button type="submit" class="admin-btn primary">Save changes</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

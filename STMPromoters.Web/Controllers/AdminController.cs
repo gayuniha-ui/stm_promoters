@@ -16,7 +16,8 @@ namespace STMPromoters.Web.Controllers;
 [Authorize]
 public class AdminController : Controller
 {
-    private static readonly string[] ValidStatuses = ["Pending", "Approved", "Sold"];
+    private static readonly string[] ValidStatuses = ["Pending", "Approved", "Rejected", "Sold"];
+    private static readonly string[] ValidAgentStatuses = ["Pending", "Approved", "Rejected"];
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<AdminAccount> _passwordHasher;
     private readonly IConfiguration _configuration;
@@ -150,10 +151,196 @@ public class AdminController : Controller
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync());
     }
 
+    public async Task<IActionResult> Agents(string? status = null, string? search = null, int page = 1)
+    {
+        var query = _db.AgentRegistrations.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(status) && ValidAgentStatuses.Contains(status, StringComparer.OrdinalIgnoreCase))
+            query = query.Where(x => x.Status == status);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(x => x.Name.ToLower().Contains(term) ||
+                                     x.Phone.Contains(term) ||
+                                     x.Email.ToLower().Contains(term) ||
+                                     x.ServiceArea.ToLower().Contains(term) ||
+                                     x.PropertySpecialization.ToLower().Contains(term));
+        }
+
+        ViewBag.Status = status;
+        ViewBag.Search = search;
+        page = Math.Max(page, 1);
+        var pageSize = Math.Clamp(_configuration.GetValue<int>("Database:AdminPageSize"), 1, 100);
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Min(page, totalPages);
+        ViewBag.TotalAgents = total;
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = totalPages;
+
+        return View(await query.OrderByDescending(x => x.CreatedAt)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync());
+    }
+
+    public async Task<IActionResult> Leads()
+    {
+        await EnsureLeadAssignmentSchemaAsync();
+        await LoadAgentOptionsAsync();
+
+        var enquiries = await (
+            from lead in _db.PropertyEnquiries.AsNoTracking()
+            join property in _db.PostAdSubmissions.AsNoTracking() on lead.PropertyId equals property.Id
+            join agent in _db.AgentRegistrations.AsNoTracking() on lead.AssignedAgentId equals agent.Id into assigned
+            from agent in assigned.DefaultIfEmpty()
+            orderby lead.CreatedAt descending
+            select new AdminLeadViewModel
+            {
+                Id = lead.Id,
+                LeadType = "Enquiry",
+                UserId = lead.UserId,
+                PropertyId = lead.PropertyId,
+                PropertyTitle = property.Title,
+                PropertyLocation = property.Location,
+                Status = lead.Status,
+                Message = lead.Message,
+                AssignedAgentId = lead.AssignedAgentId,
+                AssignedAgentName = agent == null ? null : agent.Name,
+                CreatedAt = lead.CreatedAt
+            }).Take(100).ToListAsync();
+
+        var visits = await (
+            from lead in _db.SiteVisitRequests.AsNoTracking()
+            join property in _db.PostAdSubmissions.AsNoTracking() on lead.PropertyId equals property.Id
+            join agent in _db.AgentRegistrations.AsNoTracking() on lead.AssignedAgentId equals agent.Id into assigned
+            from agent in assigned.DefaultIfEmpty()
+            orderby lead.CreatedAt descending
+            select new AdminLeadViewModel
+            {
+                Id = lead.Id,
+                LeadType = "Site visit",
+                UserId = lead.UserId,
+                PropertyId = lead.PropertyId,
+                PropertyTitle = property.Title,
+                PropertyLocation = property.Location,
+                Status = lead.Status,
+                Message = lead.Message,
+                PreferredAt = lead.PreferredAt,
+                AssignedAgentId = lead.AssignedAgentId,
+                AssignedAgentName = agent == null ? null : agent.Name,
+                CreatedAt = lead.CreatedAt
+            }).Take(100).ToListAsync();
+
+        return View(enquiries.Concat(visits).OrderByDescending(x => x.CreatedAt).ToList());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignLeadAgent(Guid id, string leadType, Guid? assignedAgentId)
+    {
+        await EnsureLeadAssignmentSchemaAsync();
+
+        if (assignedAgentId.HasValue &&
+            !await _db.AgentRegistrations.AnyAsync(x => x.Id == assignedAgentId.Value && x.Status == "Approved"))
+        {
+            TempData["Message"] = "Select only an approved agent for lead assignment.";
+            return RedirectToAction(nameof(Leads));
+        }
+
+        if (leadType.Equals("Enquiry", StringComparison.OrdinalIgnoreCase))
+        {
+            var lead = await _db.PropertyEnquiries.FirstOrDefaultAsync(x => x.Id == id);
+            if (lead is null) return NotFound();
+            lead.AssignedAgentId = assignedAgentId;
+        }
+        else if (leadType.Equals("Site visit", StringComparison.OrdinalIgnoreCase))
+        {
+            var lead = await _db.SiteVisitRequests.FirstOrDefaultAsync(x => x.Id == id);
+            if (lead is null) return NotFound();
+            lead.AssignedAgentId = assignedAgentId;
+        }
+        else
+        {
+            return BadRequest();
+        }
+
+        await _db.SaveChangesAsync();
+        TempData["Message"] = "Lead assignment updated.";
+        return RedirectToAction(nameof(Leads));
+    }
+
+    public async Task<IActionResult> AgentReview(Guid id)
+    {
+        await EnsurePropertyAgentAssignmentSchemaAsync();
+        var agent = await _db.AgentRegistrations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (agent is null) return NotFound();
+
+        ViewBag.AssignedProperties = await _db.PostAdSubmissions.AsNoTracking()
+            .Where(x => x.AssignedAgentId == id || x.AgentAssignments.Any(a => a.AgentRegistrationId == id))
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+
+        return View(agent);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditAgent(Guid id)
+    {
+        var agent = await _db.AgentRegistrations.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        return agent is null ? NotFound() : View(ToEditAgentModel(agent));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditAgent(Guid id, AdminEditAgentViewModel model)
+    {
+        if (id != model.Id) return BadRequest();
+
+        if (!ValidAgentStatuses.Contains(model.Status, StringComparer.OrdinalIgnoreCase))
+            ModelState.AddModelError(nameof(model.Status), "Select a valid agent status.");
+
+        if (!ModelState.IsValid) return View(model);
+
+        var agent = await _db.AgentRegistrations.FirstOrDefaultAsync(x => x.Id == id);
+        if (agent is null) return NotFound();
+
+        agent.Name = model.Name.Trim();
+        agent.Phone = model.Phone.Trim();
+        agent.Email = CleanRequired(model.Email);
+        agent.AgentType = CleanRequired(model.AgentType);
+        agent.PropertySpecialization = CleanRequired(model.PropertySpecialization);
+        agent.AgencyName = CleanOptional(model.AgencyName);
+        agent.ExperienceYears = model.ExperienceYears;
+        agent.ServiceArea = CleanRequired(model.ServiceArea);
+        agent.ReraNumber = CleanOptional(model.ReraNumber);
+        agent.Message = CleanOptional(model.Message);
+        agent.Status = ValidAgentStatuses.First(x => x.Equals(model.Status, StringComparison.OrdinalIgnoreCase));
+
+        if (agent.Status == "Approved") await PromoteAgentUserAsync(agent);
+
+        await _db.SaveChangesAsync();
+        TempData["Message"] = $"{agent.Name} details were updated.";
+        return RedirectToAction(nameof(AgentReview), new { id = agent.Id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> ApproveAgent(Guid id, string? returnUrl = null) => ChangeAgentStatus(id, "Approved", returnUrl);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> MarkAgentPending(Guid id, string? returnUrl = null) => ChangeAgentStatus(id, "Pending", returnUrl);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> RejectAgent(Guid id, string? returnUrl = null) => ChangeAgentStatus(id, "Rejected", returnUrl);
+
     public async Task<IActionResult> Review(Guid id)
     {
+        await EnsurePropertyAgentAssignmentSchemaAsync();
         var submission = await _db.PostAdSubmissions.AsNoTracking()
             .Include(x => x.AssignedAgent)
+            .Include(x => x.AgentAssignments)
+                .ThenInclude(x => x.AgentRegistration)
             .FirstOrDefaultAsync(x => x.Id == id);
         return submission is null ? NotFound() : View(submission);
     }
@@ -161,10 +348,13 @@ public class AdminController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id)
     {
-        await LoadAgentOptionsAsync();
-        var x = await _db.PostAdSubmissions.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        await EnsurePropertyAgentAssignmentSchemaAsync();
+        var x = await _db.PostAdSubmissions.AsNoTracking()
+            .Include(p => p.AgentAssignments)
+            .FirstOrDefaultAsync(p => p.Id == id);
         if (x is null) return NotFound();
 
+        await LoadAgentOptionsAsync(x.Location);
         return View(ToEditModel(x));
     }
 
@@ -172,6 +362,7 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid id, AdminEditPropertyViewModel model)
     {
+        await EnsurePropertyAgentAssignmentSchemaAsync();
         if (id != model.Id) return BadRequest();
         ClearAdminOnlyIgnoredModelState();
         if (!ModelState.IsValid)
@@ -180,14 +371,20 @@ public class AdminController : Controller
             return await EditViewWithCurrentImagesAsync(id, model);
         }
 
-        if (model.AssignedAgentId.HasValue &&
-            !await _db.AgentRegistrations.AnyAsync(x => x.Id == model.AssignedAgentId.Value))
+        var assignedAgentIds = model.AssignedAgentIds.Distinct().ToList();
+
+        if (assignedAgentIds.Count > 0)
         {
-            ModelState.AddModelError(nameof(model.AssignedAgentId), "Select a valid registered agent.");
-            return await EditViewWithCurrentImagesAsync(id, model);
+            var approvedCount = await _db.AgentRegistrations
+                .CountAsync(x => assignedAgentIds.Contains(x.Id) && x.Status == "Approved");
+            if (approvedCount != assignedAgentIds.Count)
+            {
+                ModelState.AddModelError(nameof(model.AssignedAgentIds), "Select only approved agents.");
+                return await EditViewWithCurrentImagesAsync(id, model);
+            }
         }
 
-        var x = await _db.PostAdSubmissions.FindAsync(id);
+        var x = await _db.PostAdSubmissions.FirstOrDefaultAsync(p => p.Id == id);
         if (x is null) return NotFound();
 
         x.Name = model.Name.Trim();
@@ -199,7 +396,8 @@ public class AdminController : Controller
         x.Title = model.Title.Trim();
         x.Price = model.Price.Trim();
         x.PriceAmount = PriceParser.Parse(model.Price);
-        x.AssignedAgentId = model.AssignedAgentId;
+        x.AssignedAgentId = assignedAgentIds.FirstOrDefault();
+        if (x.AssignedAgentId == Guid.Empty) x.AssignedAgentId = null;
         x.Location = model.Location.Trim();
         x.Address = Clean(model.Address);
         x.LandArea = model.LandArea;
@@ -230,10 +428,16 @@ public class AdminController : Controller
         try
         {
             await _db.SaveChangesAsync();
+            await SyncPropertyAgentAssignmentsAsync(x.Id, assignedAgentIds);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateConcurrencyException ex)
         {
-            ModelState.AddModelError(string.Empty, "The property record could not be saved. Please check the details and try again.");
+            ModelState.AddModelError(string.Empty, $"The property record could not be saved because it changed while editing: {GetRootMessage(ex)}");
+            return await EditViewWithCurrentImagesAsync(id, model);
+        }
+        catch (DbUpdateException ex)
+        {
+            ModelState.AddModelError(string.Empty, $"The property record could not be saved: {GetRootMessage(ex)}");
             return await EditViewWithCurrentImagesAsync(id, model);
         }
 
@@ -247,9 +451,9 @@ public class AdminController : Controller
         {
             TempData["Message"] = $"Property record updated, but images were not uploaded: {ex.Message}";
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex)
         {
-            TempData["Message"] = "Property record updated, but images could not be saved. Please try uploading the images again.";
+            TempData["Message"] = $"Property record updated, but images could not be saved: {GetRootMessage(ex)}";
         }
 
         return RedirectToAction(nameof(Review), new { id });
@@ -296,7 +500,11 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public Task<IActionResult> MarkSold(Guid id) => ChangeStatus(id, "Sold");
 
-    private async Task<IActionResult> ChangeStatus(Guid id, string status)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Reject(Guid id, string? reviewComment) => ChangeStatus(id, "Rejected", reviewComment);
+
+    private async Task<IActionResult> ChangeStatus(Guid id, string status, string? reviewComment = null)
     {
         var submission = await _db.PostAdSubmissions.FindAsync(id);
         if (submission is null) return NotFound();
@@ -306,15 +514,23 @@ public class AdminController : Controller
         {
             submission.ApprovedAt ??= DateTime.UtcNow;
             submission.SoldAt = null;
+            submission.ReviewComment = null;
         }
         else if (status == "Sold")
         {
             submission.SoldAt = DateTime.UtcNow;
         }
+        else if (status == "Rejected")
+        {
+            submission.ApprovedAt = null;
+            submission.SoldAt = null;
+            submission.ReviewComment = Clean(reviewComment) ?? "Rejected by admin after review.";
+        }
         else
         {
             submission.ApprovedAt = null;
             submission.SoldAt = null;
+            submission.ReviewComment = null;
         }
 
         await _db.SaveChangesAsync();
@@ -415,6 +631,14 @@ public class AdminController : Controller
 
     private static string Csv(string? value) => $"\"{(value ?? string.Empty).Replace("\"", "\"\"")}\"";
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static string CleanRequired(string value) => value.Trim();
+    private static string? CleanOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string GetRootMessage(Exception ex)
+    {
+        while (ex.InnerException is not null) ex = ex.InnerException;
+        return ex.Message;
+    }
 
     private void ClearAdminOnlyIgnoredModelState()
     {
@@ -425,7 +649,11 @@ public class AdminController : Controller
 
     private async Task<IActionResult> EditViewWithCurrentImagesAsync(Guid id, AdminEditPropertyViewModel model)
     {
-        await LoadAgentOptionsAsync();
+        var location = await _db.PostAdSubmissions.AsNoTracking()
+            .Where(x => x.Id == id)
+            .Select(x => x.Location)
+            .FirstOrDefaultAsync();
+        await LoadAgentOptionsAsync(location ?? model.Location);
         model.ImagesCount = await _db.PostAdSubmissions.AsNoTracking()
             .Where(x => x.Id == id)
             .Select(x => x.ImagesCount)
@@ -472,14 +700,140 @@ public class AdminController : Controller
         Description = x.Description,
         Consent = x.Consent,
         ImagesCount = x.ImagesCount,
-        AssignedAgentId = x.AssignedAgentId
+        AssignedAgentId = x.AssignedAgentId,
+        AssignedAgentIds = x.AgentAssignments.Select(a => a.AgentRegistrationId)
+            .Concat(x.AssignedAgentId.HasValue ? [x.AssignedAgentId.Value] : [])
+            .Distinct()
+            .ToList()
     };
 
-    private async Task LoadAgentOptionsAsync()
+    private static AdminEditAgentViewModel ToEditAgentModel(AgentRegistration x) => new()
     {
-        ViewBag.Agents = await _db.AgentRegistrations.AsNoTracking()
+        Id = x.Id,
+        UserId = x.UserId,
+        Name = x.Name,
+        Phone = x.Phone,
+        Email = x.Email,
+        AgentType = x.AgentType,
+        PropertySpecialization = x.PropertySpecialization,
+        AgencyName = x.AgencyName,
+        ExperienceYears = x.ExperienceYears,
+        ServiceArea = x.ServiceArea,
+        ReraNumber = x.ReraNumber,
+        Message = x.Message,
+        Status = x.Status
+    };
+
+    private async Task LoadAgentOptionsAsync(string? propertyLocation = null)
+    {
+        var agents = await _db.AgentRegistrations.AsNoTracking()
+            .Where(x => x.Status == "Approved")
             .OrderBy(x => x.Name)
             .ThenBy(x => x.AgencyName)
             .ToListAsync();
+        var normalizedLocation = Clean(propertyLocation)?.ToLowerInvariant();
+        ViewBag.Agents = string.IsNullOrWhiteSpace(normalizedLocation)
+            ? agents
+            : agents
+                .OrderByDescending(x => AgentMatchesLocation(x, normalizedLocation))
+                .ThenBy(x => x.Name)
+                .ThenBy(x => x.AgencyName)
+                .ToList();
+    }
+
+    private static bool AgentMatchesLocation(AgentRegistration agent, string normalizedLocation)
+    {
+        if (string.IsNullOrWhiteSpace(agent.ServiceArea)) return false;
+        var serviceAreas = agent.ServiceArea
+            .Split([',', ';', '|', '/', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => x.ToLowerInvariant());
+        return serviceAreas.Any(area => normalizedLocation.Contains(area) || area.Contains(normalizedLocation));
+    }
+
+    private async Task SyncPropertyAgentAssignmentsAsync(Guid propertyId, IReadOnlyCollection<Guid> assignedAgentIds)
+    {
+        var selected = assignedAgentIds.ToHashSet();
+        if (selected.Count == 0)
+        {
+            await _db.PropertyAgentAssignments
+                .Where(x => x.PropertyId == propertyId)
+                .ExecuteDeleteAsync();
+            return;
+        }
+
+        await _db.PropertyAgentAssignments
+            .Where(x => x.PropertyId == propertyId && !selected.Contains(x.AgentRegistrationId))
+            .ExecuteDeleteAsync();
+
+        var existing = await _db.PropertyAgentAssignments.AsNoTracking()
+            .Where(x => x.PropertyId == propertyId)
+            .Select(x => x.AgentRegistrationId)
+            .ToListAsync();
+
+        var existingSet = existing.ToHashSet();
+        foreach (var agentId in selected.Where(x => !existingSet.Contains(x)))
+        {
+            _db.PropertyAgentAssignments.Add(new PropertyAgentAssignment
+            {
+                PropertyId = propertyId,
+                AgentRegistrationId = agentId
+            });
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task<IActionResult> ChangeAgentStatus(Guid id, string status, string? returnUrl = null)
+    {
+        if (!ValidAgentStatuses.Contains(status, StringComparer.OrdinalIgnoreCase)) return BadRequest();
+
+        var agent = await _db.AgentRegistrations.FirstOrDefaultAsync(x => x.Id == id);
+        if (agent is null) return NotFound();
+
+        agent.Status = status;
+        if (status == "Approved") await PromoteAgentUserAsync(agent);
+
+        await _db.SaveChangesAsync();
+        TempData["Message"] = $"{agent.Name} is now {status}.";
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
+
+        return RedirectToAction(nameof(Agents));
+    }
+
+    private async Task PromoteAgentUserAsync(AgentRegistration agent)
+    {
+        if (!agent.UserId.HasValue) return;
+
+        var user = await _db.Users.FirstOrDefaultAsync(x => x.Id == agent.UserId.Value);
+        if (user is not null) user.UserType = "Agent";
+
+        if (!await _db.UserRoles.AnyAsync(x => x.UserId == agent.UserId.Value && x.RoleName == "Agent"))
+            _db.UserRoles.Add(new UserRole { UserId = agent.UserId.Value, RoleName = "Agent" });
+    }
+
+    private async Task EnsurePropertyAgentAssignmentSchemaAsync()
+    {
+        await _db.Database.ExecuteSqlRawAsync(@"
+            CREATE TABLE IF NOT EXISTS property_agent_assignments (
+                id uuid PRIMARY KEY,
+                propertyid uuid NOT NULL,
+                agentregistrationid uuid NOT NULL,
+                assignedat timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ix_property_agent_assignments_property_agent ON property_agent_assignments (propertyid, agentregistrationid);
+            CREATE INDEX IF NOT EXISTS ix_property_agent_assignments_propertyid ON property_agent_assignments (propertyid);
+            CREATE INDEX IF NOT EXISTS ix_property_agent_assignments_agentregistrationid ON property_agent_assignments (agentregistrationid);
+        ");
+    }
+
+    private async Task EnsureLeadAssignmentSchemaAsync()
+    {
+        await _db.Database.ExecuteSqlRawAsync(@"
+            ALTER TABLE property_enquiries ADD COLUMN IF NOT EXISTS assignedagentid uuid;
+            ALTER TABLE site_visit_requests ADD COLUMN IF NOT EXISTS assignedagentid uuid;
+            CREATE INDEX IF NOT EXISTS ix_property_enquiries_assignedagentid ON property_enquiries (assignedagentid);
+            CREATE INDEX IF NOT EXISTS ix_site_visit_requests_assignedagentid ON site_visit_requests (assignedagentid);
+        ");
     }
 }

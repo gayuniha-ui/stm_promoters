@@ -13,10 +13,9 @@
 @media (max-width: 768px) {
   .detail-layout { grid-template-columns: 1fr; }
   .topbar-inner { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.78rem; }
-  .nav { display: none; position: fixed; top: 110px; left: 0; right: 0; background: var(--white); box-shadow: 0 8px 24px rgba(0,0,0,0.1); padding: 20px; z-index: 999; }
-  .nav.open { display: block; }
-  .nav-links { flex-direction: column; gap: 4px; }
-  .nav-links a { display: block; padding: 10px 14px; }
+  .nav { position: absolute; top: 64px; left: 0; right: 0; background: var(--white); box-shadow: 0 16px 34px rgba(15,23,42,.12); padding: 0; z-index: 1001; }
+  .nav-links { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 14px 18px; }
+  .nav-links a { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--dark); font-weight: 700; text-align: center; box-shadow: 0 4px 16px rgba(15,23,42,.06); }
   .btn-enquiry { display: none; }
   .hamburger { display: flex; }
   .hamburger.active span:nth-child(1) { transform: translateY(7px) rotate(45deg); }

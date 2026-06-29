@@ -4,6 +4,7 @@ public class PostAdFormOptions
 {
     public List<string> OwnerTypes { get; set; } = [];
     public List<string> AdTypes { get; set; } = [];
+    public List<string> LocationOptions { get; set; } = [];
     public List<string> PropertyCategories { get; set; } = [];
     public List<string> LandAreaUnits { get; set; } = [];
     public List<string> BuiltupAreaUnits { get; set; } = [];
